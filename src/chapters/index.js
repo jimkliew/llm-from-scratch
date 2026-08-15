@@ -119,7 +119,8 @@ export const CHAPTERS = [
     title: 'Multi-head attention and masking',
     nav: 'Heads & masks',
     blurb: 'Several lookups at once, and the mask that permits generation.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch11-multi-head.js'),
   },
   {
     slug: 'position',

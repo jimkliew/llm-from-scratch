@@ -117,6 +117,29 @@ export const identity = (n) =>
     Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
 
 /**
+ * A projection that keeps only certain dimensions and zeroes the rest.
+ *
+ * This is how the multi-head demo gives each head a different job without
+ * pretending to have trained anything: head 0's W_Q and W_K look only at the
+ * entity dimensions, head 1's look only at the verb dimensions, and so on. A
+ * real model learns projections that do something similar but messier — no
+ * dimension is that cleanly labelled — yet the mechanism is identical: the
+ * projection decides what question the head is asking.
+ */
+export function dimensionHead(keep, n = DIMS.length) {
+  return Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j && keep.includes(i) ? 1 : 0)));
+}
+
+/** The four heads used in chapter 11, each attending on a different basis. */
+export const DEMO_HEADS = [
+  { name: 'entities', keep: [0, 1, 2], asks: 'which things are being talked about?' },
+  { name: 'verbs', keep: [3, 5], asks: 'where is the action?' },
+  { name: 'determiners', keep: [4], asks: 'where are the "the"s?' },
+  { name: 'places & objects', keep: [6, 7], asks: 'what and where?' },
+];
+
+/**
  * A random projection matrix, seeded so a demo looks the same on every visit.
  * Stands in for the W_Q / W_K a real model would learn.
  */
