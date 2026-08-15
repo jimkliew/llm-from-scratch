@@ -81,7 +81,8 @@ export const CHAPTERS = [
     title: 'Tokenization',
     nav: 'Tokens',
     blurb: 'Text becomes integers. Train a BPE tokenizer live.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch07-tokenization.js'),
   },
   {
     slug: 'embeddings',
