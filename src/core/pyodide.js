@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------------
    The Python runtime.
 
-   Pyodide is real CPython compiled to WebAssembly — about 10 MB with NumPy.
+   Pyodide is real CPython compiled to WebAssembly — about 16 MB with NumPy.
    That is the single biggest cost on this site, so the rules are:
 
      1. Never load it during page boot. The page must be readable instantly.
@@ -25,11 +25,17 @@
  * CPython (314.x = Python 3.14), *not* the old 0.2x numbering — a range pinned
  * to the old scheme resolves to a stale build whose package wheels 404.
  */
-const RUNTIME_CANDIDATES = [
-  new URL('pyodide/', document.baseURI).href,
-  'https://cdn.jsdelivr.net/npm/pyodide@314/',
-  'https://cdn.jsdelivr.net/npm/pyodide/',
-];
+function runtimeCandidates() {
+  const bases = [];
+  // Resolved lazily: this module is also imported by the offline tooling,
+  // where there is no document to resolve against.
+  if (typeof document !== 'undefined' && document.baseURI) {
+    bases.push(new URL('pyodide/', document.baseURI).href);
+  }
+  bases.push('https://cdn.jsdelivr.net/npm/pyodide@314/');
+  bases.push('https://cdn.jsdelivr.net/npm/pyodide/');
+  return bases;
+}
 
 const PACKAGES = ['numpy'];
 
@@ -70,7 +76,7 @@ async function boot() {
   setStatus('loading', 'Downloading Python…');
 
   let py = null;
-  for (const base of RUNTIME_CANDIDATES) {
+  for (const base of runtimeCandidates()) {
     try {
       py = await loadFrom(base);
       // Loading the interpreter is not enough — the packages have to come from
@@ -116,7 +122,7 @@ export function schedulePrefetch(delayMs = 1200) {
   if (loadPromise || prefetchTimer) return;
 
   // Respect a metered or explicitly data-saving connection: on those, wait for
-  // an actual click rather than spending 10 MB of someone's allowance.
+  // an actual click rather than spending 16 MB of someone's allowance.
   const conn = navigator.connection;
   if (conn && (conn.saveData || /^(slow-)?2g$/.test(conn.effectiveType || ''))) return;
 
@@ -246,9 +252,12 @@ async function installBridge(py) {
 export async function runPython(code, { onStdout, namespace } = {}) {
   const py = await getPyodide();
 
-  const chunks = [];
+  // Pyodide's `batched` writer calls back once per line and does NOT include
+  // the trailing newline, so these have to be rejoined with one. Concatenating
+  // directly runs every print() together on a single line.
+  const lines = [];
   const push = (s) => {
-    chunks.push(s);
+    lines.push(s);
     if (onStdout) onStdout(s);
   };
   py.setStdout({ batched: push });
@@ -264,9 +273,9 @@ export async function runPython(code, { onStdout, namespace } = {}) {
       repr = py.globals.get('repr')(result);
       if (result && typeof result.destroy === 'function') result.destroy();
     }
-    return { ok: true, stdout: chunks.join(''), repr };
+    return { ok: true, stdout: lines.join('\n'), repr };
   } catch (err) {
-    return { ok: false, stdout: chunks.join(''), error: formatPythonError(err) };
+    return { ok: false, stdout: lines.join('\n'), error: formatPythonError(err) };
   } finally {
     py.setStdout({});
     py.setStderr({});

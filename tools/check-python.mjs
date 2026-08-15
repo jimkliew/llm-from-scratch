@@ -71,18 +71,37 @@ console.log('ready.\n');
 
 /** Run a snippet in a fresh namespace. Returns {ok, error, stdout}. */
 async function run(code, { namespace } = {}) {
+  // batched drops the newline; rejoin with one (same as src/core/pyodide.js)
   const chunks = [];
   py.setStdout({ batched: (s) => chunks.push(s) });
   py.setStderr({ batched: (s) => chunks.push(s) });
   try {
     await py.runPythonAsync(code, { globals: namespace || py.globals.get('dict')() });
-    return { ok: true, stdout: chunks.join('') };
+    return { ok: true, stdout: chunks.join('\n') };
   } catch (err) {
-    return { ok: false, stdout: chunks.join(''), error: String(err.message || err).split('\n').slice(-6).join('\n') };
+    return { ok: false, stdout: chunks.join('\n'), error: String(err.message || err).split('\n').slice(-6).join('\n') };
   } finally {
     py.setStdout({});
     py.setStderr({});
   }
+}
+
+/* --- preflight: stdout must preserve line breaks ----------------------------
+
+   Pyodide's batched writer calls back once per line and does NOT include the
+   newline. Join those with '' and every print() in every cell runs together on
+   a single line — which no pass/fail check would ever notice, because the code
+   still runs perfectly. So assert it directly.                              */
+
+{
+  const probe = await run('print("a")\nprint("b")\nprint("c")');
+  if (probe.stdout !== 'a\nb\nc') {
+    console.error('PREFLIGHT FAILED — stdout line breaks are being lost.');
+    console.error('  expected: ' + JSON.stringify('a\nb\nc'));
+    console.error('  got:      ' + JSON.stringify(probe.stdout));
+    process.exit(1);
+  }
+  console.log('  preflight ok: stdout preserves line breaks\n');
 }
 
 /* --- walk the chapters ------------------------------------------------------ */

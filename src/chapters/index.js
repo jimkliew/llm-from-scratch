@@ -137,7 +137,8 @@ export const CHAPTERS = [
     title: 'The transformer block',
     nav: 'The block',
     blurb: 'Residuals, normalisation, and the feed-forward layer.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch13-block.js'),
   },
   {
     slug: 'train',
