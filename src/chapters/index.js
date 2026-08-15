@@ -90,7 +90,8 @@ export const CHAPTERS = [
     title: 'Embeddings',
     nav: 'Embeddings',
     blurb: 'Meaning as geometry: direction, distance, analogy.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch08-embeddings.js'),
   },
   {
     slug: 'language-model',
