@@ -52,7 +52,8 @@ export const CHAPTERS = [
     title: 'Networks and the forward pass',
     nav: 'Networks',
     blurb: 'Stack the neurons; watch a decision boundary bend.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch04-network.js'),
   },
   {
     slug: 'gradient-descent',
@@ -60,7 +61,8 @@ export const CHAPTERS = [
     title: 'Loss and gradient descent',
     nav: 'Learning',
     blurb: 'Being wrong, measured — then walking downhill.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch05-gradient-descent.js'),
   },
   {
     slug: 'backprop',
