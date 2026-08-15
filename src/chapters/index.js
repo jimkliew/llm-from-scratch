@@ -110,7 +110,8 @@ export const CHAPTERS = [
     title: 'Attention',
     nav: 'Attention',
     blurb: 'A soft dictionary lookup — and why it changed everything.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch10-attention.js'),
   },
   {
     slug: 'multi-head',
