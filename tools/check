@@ -1,0 +1,7 @@
+#!/bin/sh
+# Parse every ES module with JavaScriptCore (ships with macOS) — no Node needed.
+# Catches syntax errors before they reach the browser.
+JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
+[ -x "$JSC" ] || { echo "JavaScriptCore shell not found; skipping syntax check."; exit 0; }
+cd "$(dirname "$0")/.." || exit 1
+exec "$JSC" tools/check-syntax.js -- $(find src -name '*.js' | sort)

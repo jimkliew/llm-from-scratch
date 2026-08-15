@@ -1,0 +1,215 @@
+/* ---------------------------------------------------------------------------
+   Design tokens.
+
+   Every colour used anywhere in the site is defined here, once, as a token.
+   Light is the base palette on bare :root; the dark palette redefines only the
+   tokens. Both an explicit [data-theme] choice and the OS preference are
+   honoured, which is why the dark rules appear twice.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* --- surfaces & ink --- */
+  --paper:      #FAF8F3;
+  --surface:    #FFFFFF;
+  --surface-2:  #F2EEE4;
+  --surface-3:  #E8E2D4;
+  --line:       #E0D9C9;
+  --line-strong:#C9C0AC;
+
+  --ink:        #16161A;
+  --ink-dim:    #55525C;
+  --ink-faint:  #8B8792;
+
+  /* --- accents --- */
+  --accent:      #0D7C74;
+  --accent-hi:   #0A625C;
+  --accent-soft: #DCEFEC;
+  --accent-ink:  #FFFFFF;
+
+  --attn:        #A85009;   /* highlight / "look here" */
+  --attn-soft:   #FBEBD9;
+
+  --pos:         #1C7A3E;
+  --pos-soft:    #DFF1E4;
+  --neg:         #AF241D;
+  --neg-soft:    #FAE3E1;
+
+  /* --- categorical series (readable on both themes) --- */
+  --c1: #218C84;  /* teal   */
+  --c2: #C4801F;  /* amber  */
+  --c3: #6E5BD0;  /* violet */
+  --c4: #C24C68;  /* rose   */
+  --c5: #3F8F58;  /* green  */
+  --c6: #2F72B8;  /* blue   */
+
+  /* --- heat ramp (attention maps, gradients) --- */
+  --heat-0: #F7F4EC;
+  --heat-1: #CFE6E2;
+  --heat-2: #8FCBC4;
+  --heat-3: #3FA79C;
+  --heat-4: #0D7C74;
+  --heat-5: #084C47;
+
+  /* --- type --- */
+  --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* --- spacing / geometry --- */
+  --measure: 68ch;          /* comfortable reading width for prose */
+  --wide: 1180px;           /* full content width incl. figures */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 16px;
+
+  --shadow-1: 0 1px 2px rgb(24 20 10 / .06), 0 2px 8px rgb(24 20 10 / .05);
+  --shadow-2: 0 2px 6px rgb(24 20 10 / .08), 0 12px 32px rgb(24 20 10 / .10);
+
+  --speed: 160ms;
+  color-scheme: light;
+}
+
+/* Dark palette — applies when the OS asks for it and the user hasn't
+   explicitly chosen light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:      #0D1014;
+    --surface:    #151A21;
+    --surface-2:  #1D242E;
+    --surface-3:  #27303C;
+    --line:       #2A323E;
+    --line-strong:#3C4756;
+
+    --ink:        #E9E7E2;
+    --ink-dim:    #A3AAB6;
+    --ink-faint:  #6F7886;
+
+    --accent:      #3FD8C3;
+    --accent-hi:   #6FE7D6;
+    --accent-soft: #0E312E;
+    --accent-ink:  #06231F;
+
+    --attn:        #F2A950;
+    --attn-soft:   #33240F;
+
+    --pos:         #58D68B;
+    --pos-soft:    #10301D;
+    --neg:         #F58179;
+    --neg-soft:    #351715;
+
+    --c1: #45CBBE;
+    --c2: #E8A94F;
+    --c3: #9B8BF0;
+    --c4: #EE7A94;
+    --c5: #5FC47E;
+    --c6: #5AA2E8;
+
+    --heat-0: #131A20;
+    --heat-1: #123B39;
+    --heat-2: #16665D;
+    --heat-3: #1F9C8C;
+    --heat-4: #3FD8C3;
+    --heat-5: #9BF0E4;
+
+    --shadow-1: 0 1px 2px rgb(0 0 0 / .40), 0 2px 8px rgb(0 0 0 / .30);
+    --shadow-2: 0 2px 6px rgb(0 0 0 / .45), 0 14px 36px rgb(0 0 0 / .45);
+
+    color-scheme: dark;
+  }
+}
+
+/* Explicit dark choice wins in both directions. */
+:root[data-theme="dark"] {
+  --paper:      #0D1014;
+  --surface:    #151A21;
+  --surface-2:  #1D242E;
+  --surface-3:  #27303C;
+  --line:       #2A323E;
+  --line-strong:#3C4756;
+
+  --ink:        #E9E7E2;
+  --ink-dim:    #A3AAB6;
+  --ink-faint:  #6F7886;
+
+  --accent:      #3FD8C3;
+  --accent-hi:   #6FE7D6;
+  --accent-soft: #0E312E;
+  --accent-ink:  #06231F;
+
+  --attn:        #F2A950;
+  --attn-soft:   #33240F;
+
+  --pos:         #58D68B;
+  --pos-soft:    #10301D;
+  --neg:         #F58179;
+  --neg-soft:    #351715;
+
+  --c1: #45CBBE;
+  --c2: #E8A94F;
+  --c3: #9B8BF0;
+  --c4: #EE7A94;
+  --c5: #5FC47E;
+  --c6: #5AA2E8;
+
+  --heat-0: #131A20;
+  --heat-1: #123B39;
+  --heat-2: #16665D;
+  --heat-3: #1F9C8C;
+  --heat-4: #3FD8C3;
+  --heat-5: #9BF0E4;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .40), 0 2px 8px rgb(0 0 0 / .30);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / .45), 0 14px 36px rgb(0 0 0 / .45);
+
+  color-scheme: dark;
+}
+
+/* --- reset ------------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 0 0 .5em;
+  text-wrap: balance;
+}
+
+p { margin: 0 0 1em; }
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { color: var(--accent-hi); }
+
+code, kbd, samp, pre { font-family: var(--font-mono); font-size: .92em; }
+
+button { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLMs from Scratch — an interactive course</title>
+<meta name="description" content="Learn how large language models and agent harnesses actually work — from a single neuron to a working agent loop. Real Python you can edit and run in the browser, with interactive visualizations of the math.">
+
+<meta property="og:title" content="LLMs from Scratch">
+<meta property="og:description" content="From a single neuron to a working agent loop. Real Python, real math, running in your browser.">
+<meta property="og:type" content="website">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+
+<link rel="stylesheet" href="./src/styles/theme.css">
+<link rel="stylesheet" href="./src/styles/layout.css">
+<link rel="stylesheet" href="./src/styles/components.css">
+
+<!-- KaTeX for math typesetting. Optional: if it fails to load, formulas fall back
+     to readable monospace TeX rather than breaking the page. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+      integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+</head>
+<body>
+
+<a class="skip-link" href="#chapter-main">Skip to chapter content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="#/orientation">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">
+        <strong>LLMs from Scratch</strong>
+        <span class="brand-sub">neurons &rarr; transformers &rarr; agents</span>
+      </span>
+    </a>
+
+    <div class="masthead-tools">
+      <div class="py-status" id="py-status" hidden>
+        <span class="py-status-dot" aria-hidden="true"></span>
+        <span class="py-status-text">Python ready</span>
+      </div>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch colour theme">
+        <span class="theme-icon" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Two-level navigation: parts, then chapters within the active part. -->
+  <nav class="partbar" id="partbar" aria-label="Course parts"></nav>
+  <nav class="chapterbar" id="chapterbar" aria-label="Chapters"></nav>
+</header>
+
+<main id="chapter-main" class="chapter-main" tabindex="-1">
+  <div class="chapter-host" id="chapter-host">
+    <div class="boot-note">Loading&hellip;</div>
+  </div>
+
+  <nav class="chapter-pager" id="chapter-pager" aria-label="Chapter navigation"></nav>
+</main>
+
+<footer class="site-footer">
+  <p>
+    Built to be read. <a href="https://github.com/" id="repo-link" rel="noopener">Source on GitHub</a> &middot;
+    Code MIT, prose CC&nbsp;BY-SA. Runs real CPython in your browser via
+    <a href="https://pyodide.org" rel="noopener noreferrer" target="_blank">Pyodide</a>.
+  </p>
+</footer>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
