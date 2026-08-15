@@ -99,7 +99,8 @@ export const CHAPTERS = [
     title: 'Predicting the next token',
     nav: 'Next token',
     blurb: 'From counting n-grams to a neural language model.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch09-language-model.js'),
   },
 
   /* --- III. The Transformer --------------------------------------------- */
