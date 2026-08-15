@@ -128,7 +128,8 @@ export const CHAPTERS = [
     title: 'Position',
     nav: 'Position',
     blurb: 'Attention is order-blind. Sinusoids and RoPE fix that.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch12-position.js'),
   },
   {
     slug: 'block',
