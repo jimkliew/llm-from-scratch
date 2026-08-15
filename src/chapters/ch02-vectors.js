@@ -34,13 +34,14 @@ const CELL_COS = `import numpy as np
 
 # Five made-up "meaning vectors". Real ones have thousands of dimensions and are
 # learned from data — these are hand-written so you can see what's going on.
+#                furry  pet-ish  vehicle
 words = ["cat", "kitten", "dog", "car", "truck"]
 vecs = np.array([
-    [ 0.9,  0.8,  0.1],   # cat    : furry, pet, not-a-vehicle
-    [ 0.9,  0.9,  0.0],   # kitten : same but more so
-    [ 0.8,  0.7,  0.1],   # dog    : furry, pet
-    [ 0.0,  0.1,  0.9],   # car    : vehicle
-    [ 0.1,  0.0,  0.95],  # truck  : vehicle
+    [ 0.90,  0.80,  0.10],   # cat
+    [ 0.88,  0.82,  0.10],   # kitten : points almost exactly where cat does
+    [ 0.80,  0.50,  0.10],   # dog    : furry, but less of a lap animal
+    [ 0.00,  0.10,  0.90],   # car
+    [ 0.10,  0.00,  0.95],   # truck
 ])
 
 def cosine(a, b):
@@ -291,7 +292,7 @@ export function render(host, { chapter }) {
         '<p>The vectors and words are already defined for you.</p>',
       starterSetup: `import numpy as np
 words = ["cat", "kitten", "dog", "car", "truck"]
-vecs = np.array([[0.9,0.8,0.1],[0.9,0.9,0.0],[0.8,0.7,0.1],[0.0,0.1,0.9],[0.1,0.0,0.95]])
+vecs = np.array([[0.90,0.80,0.10],[0.88,0.82,0.10],[0.80,0.50,0.10],[0.00,0.10,0.90],[0.10,0.00,0.95]])
 def cosine(a, b):
     return (a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))
 `,

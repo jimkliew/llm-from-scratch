@@ -19,6 +19,9 @@ import { exerciseState, setExerciseState } from './progress.js';
 
 export function exerciseSet(slug, items, { title = 'Exercises' } = {}) {
   const wrap = el('section', { class: 'exercise-set' }, el('h2', {}, title));
+  // Kept on the node so the offline checker can run every code exercise's
+  // solution against its own assertions. Unused by the page itself.
+  wrap.__items = items;
   items.forEach((item, i) => {
     const builder =
       item.type === 'choice' ? choiceExercise

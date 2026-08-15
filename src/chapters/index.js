@@ -70,7 +70,8 @@ export const CHAPTERS = [
     title: 'Backpropagation',
     nav: 'Backprop',
     blurb: 'The chain rule, flowing backwards through the graph.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch06-backprop.js'),
   },
 
   /* --- II. Language into numbers ---------------------------------------- */

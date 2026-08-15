@@ -137,7 +137,9 @@ export function captureViz(sink) {
   return () => { vizSink = previous; };
 }
 
-const BRIDGE_PY = `
+/* Exported so the offline Python checker can install the identical bridge and
+   the two can never drift apart. */
+export const BRIDGE_PY = `
 import json as _json
 import types as _types
 import sys as _sys
