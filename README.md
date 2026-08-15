@@ -59,8 +59,10 @@ Deliberately plain, because the source is part of the teaching material:
   small `viz` module inside Python passes plain data to the canvas/SVG
   renderers in [`src/viz/`](src/viz). See [`src/core/pyodide.js`](src/core/pyodide.js).
 - **Pyodide loads lazily.** Never on page boot — the page is interactive
-  immediately, and the ~10 MB runtime is fetched in the background once the
-  browser goes idle, then cached by the browser after the first visit.
+  immediately, and the ~16 MB runtime is fetched in the background once the
+  browser goes idle, then cached after the first visit. It is served from the
+  site's own origin (staged out of node_modules by `tools/copy-pyodide.mjs`),
+  so there is no CDN to drift or disappear.
 - **One page, hash-routed chapters.** Each chapter is a dynamic import, so
   visitors only download the chapters they open.
 - **Every figure has a text alternative** and every control is keyboard

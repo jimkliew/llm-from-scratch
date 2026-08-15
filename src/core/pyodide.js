@@ -13,13 +13,22 @@
    happens at most once per learner.
    --------------------------------------------------------------------------- */
 
-// Candidate CDN bases, tried in order. Using an npm semver range rather than a
-// pinned patch version means this keeps resolving for years without edits; the
-// fallbacks cover the case where a major line is withdrawn.
-const CDN_CANDIDATES = [
-  'https://cdn.jsdelivr.net/npm/pyodide@0.28/',
-  'https://cdn.jsdelivr.net/npm/pyodide@0.27/',
-  'https://cdn.jsdelivr.net/npm/pyodide@0.26/',
+/*
+ * Where to load Python from, in order of preference.
+ *
+ * First choice is our own origin: `tools/copy-pyodide.mjs` stages the runtime
+ * into public/pyodide/ at build time. Self-hosting means the version can never
+ * drift out from under us and the site works offline.
+ *
+ * The CDN entries are a fallback for someone who opens the source without
+ * having run a build. Note the version scheme: Pyodide's npm releases now track
+ * CPython (314.x = Python 3.14), *not* the old 0.2x numbering — a range pinned
+ * to the old scheme resolves to a stale build whose package wheels 404.
+ */
+const RUNTIME_CANDIDATES = [
+  new URL('pyodide/', document.baseURI).href,
+  'https://cdn.jsdelivr.net/npm/pyodide@314/',
+  'https://cdn.jsdelivr.net/npm/pyodide/',
 ];
 
 const PACKAGES = ['numpy'];
@@ -61,26 +70,29 @@ async function boot() {
   setStatus('loading', 'Downloading Python…');
 
   let py = null;
-  let lastErr = null;
-  for (const base of CDN_CANDIDATES) {
+  for (const base of RUNTIME_CANDIDATES) {
     try {
       py = await loadFrom(base);
+      // Loading the interpreter is not enough — the packages have to come from
+      // the same place. A base that serves pyodide.mjs but 404s on the NumPy
+      // wheel is worse than useless, so prove it works before accepting it.
+      setStatus('loading', 'Loading NumPy…');
+      await py.loadPackage(PACKAGES);
       break;
     } catch (err) {
-      lastErr = err;
-      console.warn(`Pyodide failed to load from ${base}`, err);
+      console.warn(`Pyodide unusable from ${base}:`, err);
+      py = null;
     }
   }
+
   if (!py) {
     setStatus('error');
     throw new Error(
-      'Could not download the Python runtime. Check your connection, or ' +
-      'try again — everything else on this page still works.'
+      'Could not load the Python runtime. If you are running this locally, ' +
+      '`npm install` then `npm run dev` will stage it. Everything else on the ' +
+      'page still works.'
     );
   }
-
-  setStatus('loading', 'Loading NumPy…');
-  await py.loadPackage(PACKAGES);
 
   setStatus('loading', 'Preparing…');
   await installBridge(py);

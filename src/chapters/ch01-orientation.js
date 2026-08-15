@@ -78,7 +78,7 @@ export function render(host, { chapter }) {
 
     <div data-mount="teaser"></div>
 
-    <p>The first time you run something, Python has to download — about ten
+    <p>The first time you run something, Python has to download — about sixteen
     megabytes, once, then your browser caches it. It is already downloading
     quietly in the background while you read this.</p>
 

@@ -11,14 +11,18 @@
     "check": "./tools/check && node tools/smoke.mjs && node tools/check-python.mjs",
     "check:syntax": "./tools/check",
     "check:render": "node tools/smoke.mjs",
-    "check:python": "node tools/check-python.mjs"
+    "check:python": "node tools/check-python.mjs",
+    "predev": "node tools/copy-pyodide.mjs",
+    "prebuild": "node tools/copy-pyodide.mjs"
   },
   "devDependencies": {
     "jsdom": "^30.0.1",
-    "pyodide": "^314.0.3",
     "vite": "^7.1.5"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "pyodide": "^314.0.3"
   }
 }
