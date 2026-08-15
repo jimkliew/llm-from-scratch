@@ -67,7 +67,7 @@ print("final loss :", round(loss(w), 6))
 viz.line(history, label="loss", title="loss over 40 steps", xlabel="step")
 
 # Try lr = 0.9  -> still works, but it oscillates wildly on the way down.
-# Try lr = 1.1  -> watch it explode. Overshooting compounds.
+# Try lr = 1.1  -> the loss multiplies by 1.44 every step, forever.
 # Try lr = 0.01 -> perfectly stable and far too slow to arrive.`;
 
 const CELL_TRAIN = `import numpy as np
@@ -90,7 +90,7 @@ for step in range(4000):
     losses.append(float(np.mean((pred - Y) ** 2)))
 
     # backward (chapter 6 derives every one of these lines)
-    d_pred = (pred - Y) * pred * (1 - pred) / len(X)
+    d_pred = 2 * (pred - Y) * pred * (1 - pred) / len(X)   # d(mean squared error)/d(pred)
     d_W2, d_b2 = h.T @ d_pred, d_pred.sum(0)
     d_h  = (d_pred @ W2.T) * (h > 0)
     d_W1, d_b1 = X.T @ d_h, d_h.sum(0)
@@ -154,9 +154,14 @@ export function render(host, { chapter }) {
 
     <div data-mount="cell-descent"></div>
 
-    <p>Run it, then set <code>lr = 1.1</code> and run it again. The loss goes to
-    infinity in about twenty steps. This is not a rare edge case; it is the single
-    most common way a training run dies.</p>
+    <p>Run it, then set <code>lr = 1.1</code> and run it again. Every step now
+    multiplies the loss by <strong>1.44</strong>: about 1,400× larger after twenty
+    steps, 1.5 million× after forty, and growing without bound. It will not
+    recover, and no amount of extra training helps — each overshoot is larger
+    than the last.</p>
+
+    <p>This is not a rare edge case. It is the single most common way a training
+    run dies.</p>
 
     <h2>Two dimensions, and the trouble that appears</h2>
 

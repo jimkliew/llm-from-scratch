@@ -179,11 +179,27 @@ export function render(host, { chapter }) {
 
     <div data-mount="cell-loss"></div>
 
+    <div class="note">
+      <span class="note-title">Which logarithm?</span>
+      <p><strong>The natural log</strong> — base <span data-tex="e"></span>, about
+      2.718. That is what <code>log</code> means everywhere in this course and in
+      essentially all machine-learning code: Python's <code>np.log</code>,
+      PyTorch's <code>torch.log</code>, and the <span data-tex="\\log"></span> in
+      every paper you will read.</p>
+      <p>If you punch <code>log</code> into a calculator you will usually get base
+      10 instead, and every number below will look wrong. The unit of loss under
+      natural log is called a <strong>nat</strong>; under base 2 it would be a
+      <strong>bit</strong>. They differ by a constant factor
+      (<span data-tex="1 \\text{ nat} \\approx 1.44 \\text{ bits}"></span>), so
+      nothing conceptual changes — but the numbers do.</p>
+    </div>
+
     <p>This is <strong>cross-entropy loss</strong>. Assign 100% to the right token
-    and the loss is 0. Assign 1% and the loss is 4.6. Assign a probability
-    approaching zero to something that then happens and the loss approaches
-    infinity — which is exactly the pressure you want, because it teaches the
-    model to never be certain about something it cannot know.</p>
+    and the loss is 0. Assign 1% and the loss is
+    <span data-tex="-\\ln(0.01) = 4.6"></span>. Assign a probability approaching
+    zero to something that then happens and the loss approaches infinity — which
+    is exactly the pressure you want, because it teaches the model never to be
+    certain about something it cannot know.</p>
 
     <h2>Why counting stops working</h2>
 
@@ -345,11 +361,23 @@ export function render(host, { chapter }) {
     only comparable between models sharing a tokenizer — a different tokenizer
     changes what a "step" is.</p>
 
-    <p><strong>Shannon got here first.</strong> In 1948 Claude Shannon estimated
-    the entropy of written English at roughly 1 bit per character, by having
-    people guess successive letters. That number is a floor on how well any model
-    can do, and it established the framing this entire field still uses: language
-    modelling <em>is</em> compression, and a better model is a better compressor.</p>
+    <p><strong>Shannon got here first.</strong> His 1948 paper defined entropy and
+    gave <span data-tex="n"></span>-gram approximations to English. The famous
+    experiment came three years later: in <em>Prediction and Entropy of Printed
+    English</em> (1951), Shannon had people guess successive letters of a text and
+    used their success rate to bound the entropy of English at roughly
+    <strong>0.6 to 1.3 bits per character</strong>.</p>
+
+    <p>Two things are worth stating precisely, because the number is often quoted
+    carelessly. The <em>true entropy rate</em> of English is a floor on what any
+    model can achieve; Shannon's experiment is an <em>estimate</em> of where that
+    floor sits, derived from human predictors, and later work (Cover &amp; King,
+    1978) put it nearer 1.3. Modern character-level models report figures below 1
+    bit/char, which is not a paradox — it means the human-derived estimate was
+    loose, not that the floor was broken.</p>
+
+    <p>What has entirely survived is the framing: language modelling <em>is</em>
+    compression, and a better model is a better compressor.</p>
 
     <p><strong>The smoothing era.</strong> Before neural language models, decades
     of work went into the zero-count problem — Laplace smoothing, Good–Turing,
@@ -379,6 +407,12 @@ export function render(host, { chapter }) {
       title: 'A Mathematical Theory of Communication',
       authors: 'Claude Shannon — entropy, and language modelling as compression',
       url: 'https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf',
+    },
+    {
+      year: 1951,
+      title: 'Prediction and Entropy of Printed English',
+      authors: 'Claude Shannon — the letter-guessing experiment, and the 0.6–1.3 bits/char estimate',
+      url: 'https://archive.org/details/bstj30-1-50',
     },
     {
       year: 2003,
@@ -482,8 +516,7 @@ assert abs(p[0] - 0.6590) < 1e-3, f"expected P(first) around 0.659, got {p[0]:.4
 
 # The stability test: the SAME logits shifted up by 1000. Mathematically this
 # must give an identical answer; naively it overflows to inf and returns nan.
-big = softmax(np.array([1002.0, 1001.0, 1000.1]))
-big = np.asarray(big, dtype=float)
+big = np.asarray(softmax(np.array([1002.0, 1001.0, 1000.1])), dtype=float)
 assert np.all(np.isfinite(big)), (
     "your softmax produced inf or nan on large logits — subtract the maximum before exp()"
 )
@@ -491,11 +524,41 @@ assert abs(big.sum() - 1.0) < 1e-9, "must still sum to 1 on large logits"
 assert np.allclose(big, p, atol=1e-9), (
     "adding a constant to every logit must leave the probabilities unchanged"
 )
+
+# Subtracting the MINIMUM also passes everything above, and is still broken:
+# it shifts the largest logit UP, so exp() overflows exactly when it matters.
+wide = np.asarray(softmax(np.array([1000.0, 0.0])), dtype=float)
+assert np.all(np.isfinite(wide)), (
+    "inf or nan on [1000, 0] — if you subtracted the minimum instead of the maximum, "
+    "the largest logit is unchanged at 1000 and exp(1000) overflows. Subtract the max."
+)
+assert abs(wide[0] - 1.0) < 1e-9 and wide[1] < 1e-300, (
+    f"softmax([1000, 0]) should be essentially [1, 0], got {wide}"
+)
 `,
+      wrong: [
+        {
+          label: 'no shift at all — overflows',
+          code: `def softmax(logits):
+    e = np.exp(np.asarray(logits, dtype=float))
+    return e / e.sum()
+`,
+        },
+        {
+          label: 'subtracts the minimum instead of the maximum',
+          code: `def softmax(logits):
+    logits = np.asarray(logits, dtype=float)
+    e = np.exp(logits - logits.min())
+    return e / e.sum()
+`,
+        },
+      ],
       why:
         '<p>Correct — and the large-logit test is the real one. <code>exp(1000)</code> is ' +
         'infinity in float64, so the naive version returns <code>nan</code> and silently ' +
-        'poisons everything downstream. Every production softmax does this subtraction.</p>',
+        'poisons everything downstream. Note that subtracting the <em>minimum</em> is not a ' +
+        'substitute: it leaves the largest logit untouched, which is precisely the one that ' +
+        'overflows. Every production softmax subtracts the max.</p>',
     },
   ]));
 

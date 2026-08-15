@@ -94,7 +94,39 @@ export function render(host, { chapter }) {
     its own row of weights. Stack those rows and you have a matrix — and computing
     the whole layer becomes a single matrix multiply.</p>
 
-    <div data-mount="cell-layer"></div>
+    <div class="note">
+      <span class="note-title">Notation: <code>@</code> just grew a second meaning</span>
+      <p>In chapter 2, <code>q @ k</code> meant "multiply matching positions and
+      add them up" — two lists in, one number out. Above, <code>W @ x</code> has
+      a <em>matrix</em> on the left, and that is a different operation with the
+      same symbol.</p>
+      <p>It is the honest generalisation, though. <strong>Matrix times vector is
+      just one dot product per row</strong>:</p>
+      <pre class="viz-text">W @ x   is the same as   [ W[0] @ x,
+                          W[1] @ x,
+                          W[2] @ x ]</pre>
+      <p>Each row of <code>W</code> is one neuron's weights, and each row gets
+      dotted with the input separately. Chapter 2's rule still applies — it is
+      applied three times instead of once.</p>
+      <p>Later, in chapter 11, you will see <code>A @ B</code> with matrices on
+      <em>both</em> sides. Same idea again: every row of <code>A</code> dotted
+      with every column of <code>B</code>.</p>
+    </div>
+
+    <div class="note">
+      <span class="note-title">Notation: <code>.T</code> means "flip it"</span>
+      <p><code>K.T</code> is the <strong>transpose</strong> of <code>K</code>:
+      the same numbers with rows and columns swapped, so a 5×3 grid becomes 3×5.</p>
+      <pre class="viz-text">K   = [[1, 2, 3],        K.T = [[1, 4],
+       [4, 5, 6]]               [2, 5],
+                                [3, 6]]</pre>
+      <p>It exists almost entirely to make shapes line up. <code>A @ B</code>
+      requires <code>A</code>'s width to equal <code>B</code>'s height, and when
+      you want to dot every row of one matrix with every row of another,
+      transposing the second is how you say so. That is exactly what
+      <code>Q @ K.T</code> does in chapter 11's attention formula — and now you
+      can read that line.</p>
+    </div>
 
     <p>This is why GPUs matter. Not because neural networks are conceptually hard,
     but because <em>this exact operation</em> — multiply a big matrix by a vector —
@@ -332,18 +364,59 @@ layers = [
 `,
       check: `
 import numpy as np
-out = forward(np.array([1.0, 1.0]), layers)
-assert out is not None, "forward returned None — did you forget to return the result?"
-out = np.atleast_1d(np.asarray(out, dtype=float))
-assert abs(out[0] - 0.0) < 1e-9, f"XOR(1,1) should be 0.0, your network gave {out[0]}"
-assert abs(np.atleast_1d(forward(np.array([0.0, 1.0]), layers))[0] - 1.0) < 1e-9, "XOR(0,1) should be 1.0"
-assert abs(np.atleast_1d(forward(np.array([0.0, 0.0]), layers))[0] - 0.0) < 1e-9, "XOR(0,0) should be 0.0"
+
+def out_of(x, ls):
+    return np.atleast_1d(np.asarray(forward(np.array(x, dtype=float), ls), dtype=float))
+
+r = forward(np.array([1.0, 1.0]), layers)
+assert r is not None, "forward returned None — did you forget to return the result?"
+for x, want in [((1.,1.), 0.0), ((0.,1.), 1.0), ((1.,0.), 1.0), ((0.,0.), 0.0)]:
+    got = out_of(x, layers)[0]
+    assert abs(got - want) < 1e-9, f"XOR{tuple(int(v) for v in x)} should be {want}, you gave {got}"
+
+# It must really loop over layers, not hardcode two of them. Inserting an
+# identity layer must not change the answer — and must still return ONE number.
 deep = layers[:1] + [(np.eye(2), np.zeros(2))] + layers[1:]
-assert forward(np.array([1.0, 0.0]), deep) is not None, "your function should work for any number of layers"
+d = out_of((1., 1.), deep)
+assert d.shape == (1,), (
+    f"with an extra layer inserted the output should still be a single number, got shape "
+    f"{d.shape} — are you indexing layers[0] and layers[1] directly instead of looping?"
+)
+assert abs(d[0] - 0.0) < 1e-9, "the inserted identity layer should not change the result"
+
+# ReLU must NOT be applied to the last layer. Every XOR output is >= 0, so that
+# mistake is invisible here — this network has a negative correct answer.
+neg = [(np.eye(2), np.zeros(2)), (np.array([[-1.0, -1.0]]), np.array([0.0]))]
+g = out_of((1., 1.), neg)[0]
+assert abs(g - (-2.0)) < 1e-9, (
+    f"expected -2.0 but got {g} — if you got 0.0 you are applying ReLU to the final "
+    "layer too. The output layer must be left unsquashed."
+)
 `,
+      // Mistakes the grader must reject. Both of these passed an earlier version
+      // of the check, which is why they are pinned here.
+      wrong: [
+        {
+          label: 'hardcodes two layers instead of looping',
+          code: `def forward(x, layers):
+    W1, b1 = layers[0]
+    W2, b2 = layers[1]
+    return W2 @ np.maximum(0, W1 @ x + b1) + b2
+`,
+        },
+        {
+          label: 'applies ReLU to the final layer too',
+          code: `def forward(x, layers):
+    a = x
+    for W, b in layers:
+        a = np.maximum(0, W @ a + b)
+    return a
+`,
+        },
+      ],
       why:
         '<p>That is a complete feed-forward network, at any depth. The transformer you ' +
-        'build in chapter 14 is this loop with a more interesting thing happening between ' +
+        'build in chapter 15 is this loop with a more interesting thing happening between ' +
         'the multiplies.</p>',
     },
   ]));

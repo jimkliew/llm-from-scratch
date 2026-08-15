@@ -47,13 +47,22 @@ export const CHAPTERS = [
     load: () => import('./ch03-neuron.js'),
   },
   {
+    slug: 'xor',
+    part: 'foundations',
+    title: 'The XOR problem',
+    nav: 'XOR',
+    blurb: 'The four-point puzzle that stopped the field for seventeen years.',
+    ready: true,
+    load: () => import('./ch04-xor.js'),
+  },
+  {
     slug: 'network',
     part: 'foundations',
     title: 'Networks and the forward pass',
     nav: 'Networks',
     blurb: 'Stack the neurons; watch a decision boundary bend.',
     ready: true,
-    load: () => import('./ch04-network.js'),
+    load: () => import('./ch05-network.js'),
   },
   {
     slug: 'gradient-descent',
@@ -62,7 +71,7 @@ export const CHAPTERS = [
     nav: 'Learning',
     blurb: 'Being wrong, measured — then walking downhill.',
     ready: true,
-    load: () => import('./ch05-gradient-descent.js'),
+    load: () => import('./ch06-gradient-descent.js'),
   },
   {
     slug: 'backprop',
@@ -71,7 +80,7 @@ export const CHAPTERS = [
     nav: 'Backprop',
     blurb: 'The chain rule, flowing backwards through the graph.',
     ready: true,
-    load: () => import('./ch06-backprop.js'),
+    load: () => import('./ch07-backprop.js'),
   },
 
   /* --- II. Language into numbers ---------------------------------------- */
@@ -82,7 +91,7 @@ export const CHAPTERS = [
     nav: 'Tokens',
     blurb: 'Text becomes integers. Train a BPE tokenizer live.',
     ready: true,
-    load: () => import('./ch07-tokenization.js'),
+    load: () => import('./ch08-tokenization.js'),
   },
   {
     slug: 'embeddings',
@@ -91,7 +100,7 @@ export const CHAPTERS = [
     nav: 'Embeddings',
     blurb: 'Meaning as geometry: direction, distance, analogy.',
     ready: true,
-    load: () => import('./ch08-embeddings.js'),
+    load: () => import('./ch09-embeddings.js'),
   },
   {
     slug: 'language-model',
@@ -100,7 +109,7 @@ export const CHAPTERS = [
     nav: 'Next token',
     blurb: 'From counting n-grams to a neural language model.',
     ready: true,
-    load: () => import('./ch09-language-model.js'),
+    load: () => import('./ch10-language-model.js'),
   },
 
   /* --- III. The Transformer --------------------------------------------- */
@@ -111,7 +120,7 @@ export const CHAPTERS = [
     nav: 'Attention',
     blurb: 'A soft dictionary lookup — and why it changed everything.',
     ready: true,
-    load: () => import('./ch10-attention.js'),
+    load: () => import('./ch11-attention.js'),
   },
   {
     slug: 'multi-head',
@@ -120,7 +129,7 @@ export const CHAPTERS = [
     nav: 'Heads & masks',
     blurb: 'Several lookups at once, and the mask that permits generation.',
     ready: true,
-    load: () => import('./ch11-multi-head.js'),
+    load: () => import('./ch12-multi-head.js'),
   },
   {
     slug: 'position',
@@ -129,7 +138,7 @@ export const CHAPTERS = [
     nav: 'Position',
     blurb: 'Attention is order-blind. Sinusoids and RoPE fix that.',
     ready: true,
-    load: () => import('./ch12-position.js'),
+    load: () => import('./ch13-position.js'),
   },
   {
     slug: 'block',
@@ -138,7 +147,7 @@ export const CHAPTERS = [
     nav: 'The block',
     blurb: 'Residuals, normalisation, and the feed-forward layer.',
     ready: true,
-    load: () => import('./ch13-block.js'),
+    load: () => import('./ch14-block.js'),
   },
   {
     slug: 'train',

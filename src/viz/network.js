@@ -51,13 +51,16 @@ export class MLP {
     for (let l = 0; l < this.sizes.length - 1; l++) {
       const fanIn = this.sizes[l];
       const fanOut = this.sizes[l + 1];
-      // He initialisation: scale by sqrt(2/fanIn) so ReLU activations neither
-      // explode nor collapse as depth grows.
-      const scale = Math.sqrt(2 / fanIn);
+      // He initialisation, uniform variant: draw from U(-a, a) with
+      // a = sqrt(6/fanIn). U(-a,a) has variance a²/3, so this gives variance
+      // 2/fanIn — He's prescription. (Using sqrt(2/fanIn) as the bound, which
+      // is the easy mistake, yields 2/(3·fanIn): a third of the intended
+      // variance, and exactly the shrinkage the scheme exists to prevent.)
+      const bound = Math.sqrt(6 / fanIn);
       const w = [];
       for (let o = 0; o < fanOut; o++) {
         const row = [];
-        for (let i = 0; i < fanIn; i++) row.push((rnd() * 2 - 1) * scale);
+        for (let i = 0; i < fanIn; i++) row.push((rnd() * 2 - 1) * bound);
         w.push(row);
       }
       this.W.push(w);

@@ -87,25 +87,30 @@ def softmax(x):
     e = np.exp(x - x.max())
     return e / e.sum()
 
-# Why divide by sqrt(d_k)? Watch what happens to the variance without it.
+# Why divide by sqrt(d_k)? Because the raw dot product grows with dimension.
+# Averaging over many queries and keys, so the spread is actually measurable:
 rng = np.random.default_rng(0)
 
+print(" d_k    raw spread   sqrt(d_k)   after scaling")
 for d_k in [4, 64, 1024]:
-    q = rng.normal(0, 1, d_k)
-    k = rng.normal(0, 1, (6, d_k))
-    raw = k @ q
-    print(f"d_k={d_k:5}   raw scores spread: {raw.std():6.2f}"
-          f"   scaled: {(raw/np.sqrt(d_k)).std():5.2f}")
+    q = rng.normal(0, 1, (200, d_k))     # 200 queries
+    k = rng.normal(0, 1, (2000, d_k))    # 2000 keys
+    raw = k @ q.T
+    print(f"{d_k:5}   {raw.std():10.2f}   {np.sqrt(d_k):9.2f}   "
+          f"{(raw / np.sqrt(d_k)).std():12.2f}")
 
-# The raw dot product of two random d-dimensional vectors has variance d,
-# so its typical size grows like sqrt(d). Feed numbers that big into softmax:
+# The spread tracks sqrt(d_k) exactly, and scaling brings it back to 1.
+# Now watch why a large spread is fatal. Feed big scores into softmax:
 big = np.array([12.0, 8.0, 6.0, 4.0])
 print()
 print("softmax of large scores :", softmax(big).round(4))
 print("softmax after scaling   :", softmax(big / np.sqrt(64)).round(4))
 print()
-print("Unscaled, one token takes essentially everything and the others get")
-print("~0. A weight of ~0 means a gradient of ~0, so the model stops learning.")`;
+print("Unscaled, one token takes 98% and the rest get ~0. A weight of ~0")
+print("means a gradient of ~0 — those connections stop learning entirely.")
+print()
+print("Try it with 6 keys and a single query instead of 200x2000. The spread")
+print("is far too noisy to see the law: six samples cannot measure a variance.")`;
 
 export function render(host, { chapter }) {
   const article = chapterShell(chapter, `
@@ -374,11 +379,20 @@ export function render(host, { chapter }) {
     memory), sliding-window attention, and various linear-attention
     approximations all exist to attack this term.</p>
 
-    <p><strong>Attention is permutation-invariant.</strong> Shuffle the input
-    tokens and the output rows shuffle identically — the computation contains no
-    notion of order at all. "dog bites man" and "man bites dog" are, to this
-    operation, the same set of vectors. Position has to be injected separately,
-    which is chapter 12.</p>
+    <p><strong>Attention is permutation-equivariant.</strong> Shuffle the input
+    tokens and the output rows shuffle identically:
+    <span data-tex="\\text{Attn}(PX) = P\\,\\text{Attn}(X)"></span> for any
+    permutation matrix <span data-tex="P"></span>. The computation contains no
+    notion of order at all — "dog bites man" and "man bites dog" are, to this
+    operation, the same <em>set</em> of vectors.</p>
+
+    <p>The word matters, and it is worth getting right before you read a paper.
+    <em>Invariance</em> would mean
+    <span data-tex="\\text{Attn}(PX) = \\text{Attn}(X)"></span> — the output
+    unchanged by shuffling. That is false here and it is not what we want:
+    equivariance is precisely why the positional signal has to be attached to the
+    <em>tokens</em>, since there is nowhere else for it to live. That is
+    chapter 13.</p>
 
     <p><strong>Softmax has consequences.</strong> Because weights are forced to
     sum to 1, attention cannot decide that <em>nothing</em> is relevant — it must
@@ -386,6 +400,20 @@ export function render(host, { chapter }) {
     "attention sinks": heads that dump excess weight onto the first token or a
     delimiter, effectively a no-op. Some architectures now add an explicit
     off-switch column so a head can abstain honestly.</p>
+
+    <p><strong>The unit-variance claim is about the average, not any one head.</strong>
+    "Dividing by <span data-tex="\\sqrt{d_k}"></span> restores unit variance" is a
+    statement about the joint distribution over <em>both</em>
+    <span data-tex="q"></span> and <span data-tex="k"></span>. Inside a real head
+    the query is fixed and only the keys vary, and conditional on a fixed
+    <span data-tex="q"></span> the scores are
+    <span data-tex="\\mathcal{N}(0, \\lVert q \\rVert^2)"></span>. Since
+    <span data-tex="\\lVert q \\rVert^2 / d_k"></span> has standard deviation
+    <span data-tex="\\sqrt{2/d_k}"></span>, an individual head at
+    <span data-tex="d_k = 4"></span> can be 70% off unit variance — while at
+    <span data-tex="d_k = 64"></span> it is within about 18%. The scaling is a
+    good average-case correction, not a per-head guarantee, and this is part of
+    why very small head dimensions behave less predictably.</p>
 
     <p><strong>Where the parameters are.</strong> Attention itself has none — the
     softmax and the matrix multiplies are fixed operations. Every learned

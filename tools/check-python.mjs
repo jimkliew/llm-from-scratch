@@ -194,6 +194,31 @@ for (const chapter of CHAPTERS) {
       pass++;
       console.log(`   ok   exercise starts unsolved: ${ex.id}`);
     }
+
+    // 3. Declared wrong answers must be REJECTED.
+    //
+    //    A grader that passes the model solution proves nothing about whether it
+    //    catches plausible mistakes. Every hole found in review gets pinned here
+    //    as a `wrong` entry, so it can never silently reopen.
+    for (const w of ex.wrong || []) {
+      const ns = py.globals.get('dict')();
+      const ran = await run(setup + '\n' + w.code, { namespace: ns });
+      const verdictW = ran.ok ? await run(ex.check, { namespace: ns }) : ran;
+      ns.destroy?.();
+
+      if (verdictW.ok) {
+        fail++;
+        console.log(`   \x1b[31mFAIL\x1b[0m grader accepts a wrong answer: ${ex.id} — ${w.label}`);
+        problems.push({
+          chapter: chapter.slug,
+          what: `exercise "${ex.id}" grader`,
+          why: `it accepts a known-wrong answer: ${w.label}`,
+        });
+      } else {
+        pass++;
+        console.log(`   ok   grader rejects: ${ex.id} — ${w.label}`);
+      }
+    }
   }
 
   if (typeof cleanup === 'function') cleanup();
