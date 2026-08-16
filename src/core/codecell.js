@@ -8,14 +8,33 @@
 
 import { el } from './dom.js';
 import { createEditor } from './editor.js';
-import { runPython, getPyodide, isReady, onPyodideStatus, captureViz } from './pyodide.js';
+import { runPython, getPyodide, isReady, onPyodideStatus, captureViz, makeNamespace } from './pyodide.js';
 import { makeVizSink, releaseVizSink } from './viz-bridge.js';
+
+/*
+ * Shared Python sessions, keyed by name.
+ *
+ * Some chapters are notebooks: cell 4 uses what cell 1 defined. Those cells
+ * pass the same `nsKey` and get the same namespace. It is created on the first
+ * Run — never at render time, so opening a chapter still costs nothing.
+ */
+const namespaces = new Map();
+
+function sharedNamespace(key) {
+  if (!namespaces.has(key)) namespaces.set(key, makeNamespace());
+  return namespaces.get(key);
+}
+
+/** Forget a chapter's session, so "start over" really starts over. */
+export function resetNamespace(key) {
+  namespaces.delete(key);
+}
 
 /**
  * @param {object} opts
  *   code       initial source
  *   title      short description shown in the cell header
- *   namespace  a Promise<PyProxy> shared between cells that build on each other
+ *   nsKey      share a Python session with other cells using the same key
  *   autorun    run once as soon as Python is available
  *   hint       small text under the header
  */
@@ -23,7 +42,7 @@ export function codeCell(opts = {}) {
   const {
     code = '',
     title = '',
-    namespace = null,
+    nsKey = null,
     autorun = false,
     solution = null,
   } = opts;
@@ -39,7 +58,12 @@ export function codeCell(opts = {}) {
 
   const editor = createEditor(code, { onRun: () => run() });
 
-  const cell = el('div', { class: 'cell' },
+  const cell = el('div', {
+    class: 'cell',
+    // Cells that share a namespace must be run in order, and the offline
+    // checker needs to know that so it doesn't run cell 4 in an empty world.
+    ...(nsKey ? { dataset: { ns: nsKey } } : {}),
+  },
     el('div', { class: 'cell-head' },
       el('span', { class: 'cell-lang' }, 'python'),
       el('span', { class: 'cell-title' }, title),
@@ -76,7 +100,7 @@ export function codeCell(opts = {}) {
         runBtn.textContent = 'Running…';
       }
 
-      const ns = namespace ? await namespace : undefined;
+      const ns = nsKey ? await sharedNamespace(nsKey) : undefined;
       const result = await runPython(editor.getValue(), { namespace: ns });
 
       if (result.ok) {

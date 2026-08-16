@@ -132,13 +132,21 @@ for (const chapter of CHAPTERS) {
     (c) => c.querySelector('.cell-actions')
   );
 
+  // Cells tagged with the same data-ns share a Python namespace and are meant
+  // to be run in order, notebook-style. Give each such group one namespace so
+  // later cells can see what earlier ones defined.
+  const shared = new Map();
+
   for (const [i, cell] of cells.entries()) {
     const title = cell.querySelector('.cell-title')?.textContent || `cell ${i + 1}`;
     const code = cell.querySelector('.ed-ta')?.value ?? '';
     if (!code.trim()) continue;
 
+    const nsKey = cell.dataset.ns;
+    if (nsKey && !shared.has(nsKey)) shared.set(nsKey, py.globals.get('dict')());
+
     vizCalls.length = 0;
-    const r = await run(code);
+    const r = await run(code, nsKey ? { namespace: shared.get(nsKey) } : {});
     const drew = vizCalls.length ? `  (drew ${vizCalls.map((v) => v.kind).join(', ')})` : '';
     const badPayload = vizCalls.find((v) => v.error);
 

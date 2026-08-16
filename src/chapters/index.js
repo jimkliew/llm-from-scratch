@@ -155,7 +155,8 @@ export const CHAPTERS = [
     title: 'Train one yourself',
     nav: 'Train it',
     blurb: 'A real transformer, trained in your browser, in NumPy.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch15-train.js'),
   },
   {
     slug: 'sampling',
