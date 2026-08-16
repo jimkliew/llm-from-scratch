@@ -97,6 +97,19 @@ export function separatorPlot(container, opts = {}) {
   container.replaceChildren();
   container.append(el('div', { class: 'scroll-x' }, root), readout);
 
+  /*
+   * Two layers, and the split is load-bearing.
+   *
+   * `gContent` is wiped and rebuilt on every redraw. The drag handles live in
+   * `gHandles` and are created exactly once, because a redraw fires on every
+   * pointermove — destroying and replacing the element mid-drag drops the
+   * pointer capture with it, and the handle stops following the cursor after
+   * the first event.
+   */
+  const gContent = svg('g');
+  const gHandles = svg('g');
+  root.append(gContent, gHandles);
+
   const PAD = 52;
   const px = (x) => PAD + x * (size - 2 * PAD);
   const py = (y) => size - PAD - y * (size - 2 * PAD);
@@ -120,8 +133,20 @@ export function separatorPlot(container, opts = {}) {
     return correct;
   }
 
+  // Created once. Recreating these inside draw() is what broke dragging.
+  const handles = {};
+  for (const key of ['a', 'b']) {
+    const h = svg('circle', {
+      r: 9, 'stroke-width': 2, cursor: 'grab', tabindex: '0', role: 'slider',
+      'aria-label': `Line endpoint ${key.toUpperCase()}`,
+    });
+    bindHandle(h, key);
+    gHandles.append(h);
+    handles[key] = h;
+  }
+
   function draw() {
-    root.replaceChildren();
+    gContent.replaceChildren();
     const ink = token('--ink', '#111');
     const faint = token('--ink-faint', '#999');
     const line = token('--line', '#ddd');
@@ -151,7 +176,7 @@ export function separatorPlot(container, opts = {}) {
       const by = py(state.b.y) - (dy / len) * big;
       const ox = nx * big * dir;
       const oy = -ny * big * dir;
-      root.append(svg('polygon', {
+      gContent.append(svg('polygon', {
         points: `${ax},${ay} ${bx},${by} ${bx + ox},${by + oy} ${ax + ox},${ay + oy}`,
         fill: color, opacity: .10,
       }));
@@ -160,24 +185,24 @@ export function separatorPlot(container, opts = {}) {
     halfPlane(-sgn, c0);
 
     // Grid box for the unit square.
-    root.append(svg('rect', {
+    gContent.append(svg('rect', {
       x: px(0), y: py(1), width: px(1) - px(0), height: py(0) - py(1),
       fill: 'none', stroke: line, 'stroke-dasharray': '3 4',
     }));
     for (const v of [0, 1]) {
-      root.append(svg('text', {
+      gContent.append(svg('text', {
         x: px(v), y: py(0) + 18, 'text-anchor': 'middle',
         'font-size': 11, fill: faint, 'font-family': 'ui-monospace, monospace',
       }, String(v)));
-      root.append(svg('text', {
+      gContent.append(svg('text', {
         x: px(0) - 12, y: py(v) + 4, 'text-anchor': 'end',
         'font-size': 11, fill: faint, 'font-family': 'ui-monospace, monospace',
       }, String(v)));
     }
-    root.append(svg('text', {
+    gContent.append(svg('text', {
       x: size / 2, y: size - 12, 'text-anchor': 'middle', 'font-size': 11, fill: faint,
     }, 'input x₁'));
-    root.append(svg('text', {
+    gContent.append(svg('text', {
       x: 14, y: size / 2, 'text-anchor': 'middle', 'font-size': 11, fill: faint,
       transform: `rotate(-90 14 ${size / 2})`,
     }, 'input x₂'));
@@ -187,7 +212,7 @@ export function separatorPlot(container, opts = {}) {
     const ey1 = py(state.a.y) + (dy / len) * big;
     const ex2 = px(state.b.x) + (dx / len) * big;
     const ey2 = py(state.b.y) - (dy / len) * big;
-    root.append(svg('line', {
+    gContent.append(svg('line', {
       x1: ex1, y1: ey1, x2: ex2, y2: ey2,
       stroke: ink, 'stroke-width': 2.2, opacity: .75,
     }));
@@ -199,37 +224,34 @@ export function separatorPlot(container, opts = {}) {
       const cx = px(p.x);
       const cy = py(p.y);
 
-      root.append(svg('circle', {
+      gContent.append(svg('circle', {
         cx, cy, r: 13,
         fill: p.label ? c1 : c0,
         stroke: right ? surface : neg,
         'stroke-width': right ? 2.5 : 3.5,
       }));
-      root.append(svg('text', {
+      gContent.append(svg('text', {
         x: cx, y: cy + 4.5, 'text-anchor': 'middle', 'font-size': 12,
         'font-weight': 700, fill: '#fff', 'pointer-events': 'none',
         'font-family': 'ui-monospace, monospace',
       }, String(p.label)));
 
       if (!right) {
-        root.append(svg('text', {
+        gContent.append(svg('text', {
           x: cx + 17, y: cy - 12, 'font-size': 15, fill: neg, 'font-weight': 700,
         }, '✕'));
       }
     }
 
-    // Draggable endpoints.
+    // Move the persistent handles; never recreate them (see the note above).
     for (const key of ['a', 'b']) {
       const p = state[key];
-      const handle = svg('circle', {
-        cx: px(p.x), cy: py(p.y), r: 9,
-        fill: accent, stroke: surface, 'stroke-width': 2,
-        cursor: 'grab', tabindex: '0', role: 'slider',
-        'aria-label': `Line endpoint ${key.toUpperCase()}`,
-        'aria-valuetext': `at ${fmt(p.x, 2)}, ${fmt(p.y, 2)}`,
-      });
-      bindHandle(handle, key);
-      root.append(handle);
+      const h = handles[key];
+      h.setAttribute('cx', px(p.x));
+      h.setAttribute('cy', py(p.y));
+      h.setAttribute('fill', accent);
+      h.setAttribute('stroke', surface);
+      h.setAttribute('aria-valuetext', `at ${fmt(p.x, 2)}, ${fmt(p.y, 2)}`);
     }
 
     const correct = score();

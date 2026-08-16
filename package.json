@@ -8,12 +8,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "./tools/check && node tools/smoke.mjs && node tools/check-python.mjs",
+    "check": "./tools/check && node tools/smoke.mjs && node tools/check-drag.mjs && node tools/check-python.mjs",
     "check:syntax": "./tools/check",
     "check:render": "node tools/smoke.mjs",
     "check:python": "node tools/check-python.mjs",
     "predev": "node tools/copy-pyodide.mjs",
-    "prebuild": "node tools/copy-pyodide.mjs"
+    "prebuild": "node tools/copy-pyodide.mjs",
+    "check:drag": "node tools/check-drag.mjs"
   },
   "devDependencies": {
     "jsdom": "^30.0.1",

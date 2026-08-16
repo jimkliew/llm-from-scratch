@@ -164,7 +164,8 @@ export const CHAPTERS = [
     title: 'Sampling and decoding',
     nav: 'Sampling',
     blurb: 'Temperature, top-k, top-p — choosing what to say.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch16-sampling.js'),
   },
 
   /* --- IV. From model to assistant -------------------------------------- */
