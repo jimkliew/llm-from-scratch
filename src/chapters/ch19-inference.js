@@ -147,8 +147,8 @@ print()
 print("Prompt caching changes this a lot -- a cached prefix typically bills at")
 print("about a tenth of the input rate:")
 agent_cached = (420_000 * 0.9 * 0.30 + 420_000 * 0.1 * IN + 8_000 * OUT) / 1e6
-print(f"  agent run, 90% cache hit: ${agent_cached:.4f}  "
-      f"(vs ${cost(420_000, 8_000, IN, OUT):.4f})")`;
+print(f"  agent run, 90% cache hit: \${agent_cached:.4f}  "
+      f"(vs \${cost(420_000, 8_000, IN, OUT):.4f})")`;
 
 export function render(host, { chapter }) {
   const article = chapterShell(chapter, `
