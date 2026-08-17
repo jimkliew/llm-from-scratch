@@ -97,6 +97,13 @@ b1 = np.array([0.0, -1.0])      # h2 = x1 + x2 - 1   "how many beyond the first?
 W2 = np.array([[1.0, -2.0]])    # out = h1 - 2*h2
 b2 = np.array([0.0])
 
+# NEW NOTATION: in chapter 2, 'a @ b' meant one dot product -- two lists in,
+# one number out. Here W1 is a GRID of numbers (one row per hidden neuron), and
+# 'W1 @ x' just does that same dot product once per row:
+#     W1 @ x   is   [ W1[0] @ x,      <- hidden neuron 1's weighted sum
+#                     W1[1] @ x ]     <- hidden neuron 2's weighted sum
+# Same rule as chapter 2, applied twice. Chapter 5 comes back to this properly.
+
 print(" x1 x2 |   h1   h2 | out | XOR")
 print("-" * 36)
 for x1, x2 in [(0,0), (0,1), (1,0), (1,1)]:

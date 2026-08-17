@@ -144,6 +144,21 @@ export function render(host, { chapter }) {
     the <strong>learning rate</strong>: how far to step. Everything else in this
     course is detail on top of this line.</p>
 
+    <div class="note">
+      <span class="note-title">Two symbols, no new ideas</span>
+      <p><span data-tex="\\frac{\\partial L}{\\partial w}"></span> is just the
+      <strong>slope</strong> you measured a moment ago with
+      <code>slope_numerically</code> — "if I nudge <span data-tex="w"></span> up
+      a little, how much does the loss change?" The curly
+      <span data-tex="\\partial"></span> is used instead of a straight
+      <span data-tex="d"></span> only because <span data-tex="L"></span> depends
+      on many weights and we are asking about one of them at a time. Read it out
+      loud as "the slope of <span data-tex="L"></span> with respect to
+      <span data-tex="w"></span>".</p>
+      <p><span data-tex="\\leftarrow"></span> means "becomes". It is an
+      assignment, exactly like <code>w = w - ...</code> in the code.</p>
+    </div>
+
     <div data-mount="curve"></div>
 
     <h2>The learning rate is the whole difficulty</h2>
@@ -155,8 +170,8 @@ export function render(host, { chapter }) {
     <div data-mount="cell-descent"></div>
 
     <p>Run it, then set <code>lr = 1.1</code> and run it again. Every step now
-    multiplies the loss by <strong>1.44</strong>: about 1,400× larger after twenty
-    steps, 1.5 million× after forty, and growing without bound. It will not
+    multiplies the loss by <strong>1.44</strong>: roughly 1,500× larger after twenty
+    steps, and over two million times larger after forty, growing without bound. It will not
     recover, and no amount of extra training helps — each overshoot is larger
     than the last.</p>
 
@@ -194,7 +209,7 @@ export function render(host, { chapter }) {
       compute the slope in every direction at once, take one step against it,
       repeat a few hundred thousand times.</p>
       <p>Which leaves exactly one question: how do you get the slope for a billion
-      weights without nudging each one separately? That is chapter 6, and the
+      weights without nudging each one separately? That is the next chapter, and the
       answer is what made all of this possible.</p>
     </div>
 

@@ -18,17 +18,44 @@ import { runPython, getPyodide, isReady } from './pyodide.js';
 import { exerciseState, setExerciseState } from './progress.js';
 
 export function exerciseSet(slug, items, { title = 'Exercises' } = {}) {
-  const wrap = el('section', { class: 'exercise-set' }, el('h2', {}, title));
+  const wrap = el('section', { class: 'exercise-set' });
   // Kept on the node so the offline checker can run every code exercise's
   // solution against its own assertions. Unused by the page itself.
   wrap.__items = items;
-  items.forEach((item, i) => {
-    const builder =
-      item.type === 'choice' ? choiceExercise
-      : item.type === 'predict' ? predictExercise
-      : codeExercise;
-    wrap.append(builder(slug, item, i + 1));
-  });
+
+  const build = () => {
+    for (const [i, item] of items.entries()) {
+      const builder =
+        item.type === 'choice' ? choiceExercise
+        : item.type === 'predict' ? predictExercise
+        : codeExercise;
+      wrap.append(builder(slug, item, i + 1));
+    }
+  };
+
+  /*
+   * Reset clears the saved answers and rebuilds the exercises from scratch.
+   *
+   * Rebuilding rather than un-styling matters: a code exercise holds a live
+   * editor with the learner's text in it, and the only reliable way to restore
+   * the original starter is to construct a fresh one.
+   */
+  const reset = el('button', {
+    class: 'ex-reset', type: 'button',
+    title: 'Clear your answers for this chapter and start over',
+    onclick: () => {
+      if (!confirm(`Clear your answers for all ${items.length} exercises in this chapter?`)) return;
+      for (const item of items) setExerciseState(slug, item.id, null);
+      // Drop everything after the header, then rebuild.
+      while (wrap.lastChild && wrap.lastChild !== head) wrap.removeChild(wrap.lastChild);
+      build();
+      head.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  }, 'Reset answers');
+
+  const head = el('div', { class: 'exercise-head' }, el('h2', {}, title), reset);
+  wrap.append(head);
+  build();
   return wrap;
 }
 

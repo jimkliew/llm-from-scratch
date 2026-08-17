@@ -80,6 +80,11 @@ def rope(x, pos, base=10000):
     for i in range(0, d - 1, 2):
         angle = pos / (base ** (i / d))
         c, s = np.cos(angle), np.sin(angle)
+        # These two lines are the standard "rotate a point by an angle" formula
+        # from geometry. Take the pair (x[i], x[i+1]) as a point on a flat plane
+        # and spin it around the origin by 'angle'. Nothing is stretched or
+        # squashed -- a rotation preserves every length, which is the property
+        # the next cell relies on.
         out[i]     = x[i] * c - x[i+1] * s
         out[i+1]   = x[i] * s + x[i+1] * c
     return out
@@ -506,7 +511,35 @@ assert abs(s1 - s2) < 1e-9 and abs(s1 - s3) < 1e-9, (
 # A different gap must give a different score, or the function is doing nothing.
 s4 = np.asarray(rope(q, 9), dtype=float) @ np.asarray(rope(k, 3), dtype=float)
 assert abs(s1 - s4) > 1e-6, "a different gap should give a different score"
+
+# THE FREQUENCY SCHEDULE MUST BE base**(i/d), NOT base**i.
+# Every check above holds for ANY consistent per-pair schedule, so pin the actual
+# numbers. With d=4 the second pair must rotate by pos/sqrt(10000) = pos/100.
+got = np.asarray(rope(np.array([1.0, 0.0, 0.0, 1.0]), 1), dtype=float)
+want = np.array([0.5403023059, 0.8414709848, -0.0099998333, 0.9999500004])
+assert np.allclose(got, want, atol=1e-8), (
+    "rope([1,0,0,1], 1) should be [0.5403023, 0.8414710, -0.0099998, 0.9999500], "
+    f"but you returned [{got[0]:.7f}, {got[1]:.7f}, {got[2]:.7f}, {got[3]:.7f}]. "
+    "If the last two are ~[-1e-08, 1.0] your exponent is base**i; it must be "
+    "base**(i/d), so the wavelengths spread smoothly across the vector."
+)
 `,
+      wrong: [
+        {
+          label: 'wrong frequency schedule: base**i instead of base**(i/d)',
+          code: `def rope(x, pos, base=10000):
+    x = np.asarray(x, dtype=float)
+    d = len(x)
+    out = x.copy()
+    for i in range(0, d - 1, 2):
+        angle = pos / (base ** i)
+        c, s = np.cos(angle), np.sin(angle)
+        out[i]     = x[i] * c - x[i+1] * s
+        out[i+1]   = x[i] * s + x[i+1] * c
+    return out
+`,
+        },
+      ],
       why:
         '<p>Correct — including the relative-position property, which is the entire reason ' +
         'RoPE exists. Note that it emerged from the rotation itself; you did not write a ' +

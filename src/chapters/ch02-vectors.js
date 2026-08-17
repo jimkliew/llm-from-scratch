@@ -49,6 +49,11 @@ def cosine(a, b):
     return (a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))
 
 # Compare every word with every other word.
+#
+# NEW PYTHON: [f(x) for x in things] is a "list comprehension". It builds a new
+# list by running f on every item. You'll see this shape constantly from here on.
+#   [x*2 for x in [1,2,3]]  ->  [2, 4, 6]
+# Two of them nested makes a grid: for each vector a, compare it with every b.
 sim = np.array([[cosine(a, b) for b in vecs] for a in vecs])
 
 import viz
@@ -289,7 +294,16 @@ export function render(host, { chapter }) {
         '<p>Write a function <code>most_similar(target, vecs, words)</code> that returns the ' +
         '<em>word</em> whose vector has the highest cosine similarity to <code>target</code> — ' +
         'excluding <code>target</code> itself if it appears in the list.</p>' +
-        '<p>The vectors and words are already defined for you.</p>',
+        '<p>The vectors and words are already defined for you.</p>' +
+        '<div class="note"><span class="note-title">If you have never written Python</span>' +
+        '<p>This is the first exercise that asks you to write a function, so here is the ' +
+        'whole of the syntax you need:</p>' +
+        '<pre class="viz-text">def name(a, b):        # define a function taking two inputs\n' +
+        '    answer = a + b     # indented body — the indentation IS the block\n' +
+        '    return answer      # hand the result back</pre>' +
+        '<p>You will also want a loop and a comparison. There is a worked solution one ' +
+        'button away, and reading it then retyping it is a completely legitimate way to ' +
+        'learn this.</p></div>',
       starterSetup: `import numpy as np
 words = ["cat", "kitten", "dog", "car", "truck"]
 vecs = np.array([[0.90,0.80,0.10],[0.88,0.82,0.10],[0.80,0.50,0.10],[0.00,0.10,0.90],[0.10,0.00,0.95]])
@@ -318,7 +332,35 @@ result = most_similar(vecs[0], vecs, words)
 assert result is not None, "most_similar returned None — did you forget to return anything?"
 assert result == "kitten", f"the closest word to 'cat' should be 'kitten', but you returned {result!r}"
 assert most_similar(vecs[3], vecs, words) == "truck", "the closest word to 'car' should be 'truck'"
+
+# THE NORMALISATION MUST ACTUALLY HAPPEN. A raw dot product passes both checks
+# above, so add a decoy: a vector pointing somewhere else entirely, but long.
+# Cosine ignores length and rejects it; an unnormalised dot product picks it.
+words2 = words + ["loud"]
+vecs2 = np.vstack([vecs, np.array([[3.0, 3.0, 3.0]])])
+picked = most_similar(vecs2[0], vecs2, words2)
+assert picked != "loud", (
+    "you returned 'loud', whose vector is long but points in a different direction. "
+    "That is what a raw dot product does. Cosine similarity must divide by BOTH "
+    "vectors' norms so only direction matters."
+)
+assert picked == "kitten", f"the closest word to 'cat' by cosine is still 'kitten', got {picked!r}"
 `,
+      wrong: [
+        {
+          label: 'raw dot product, never normalised',
+          code: `def most_similar(target, vecs, words):
+    best, best_w = None, None
+    for v, w in zip(vecs, words):
+        if np.allclose(v, target):
+            continue
+        s = v @ target
+        if best is None or s > best:
+            best, best_w = s, w
+    return best_w
+`,
+        },
+      ],
       why: '<p>Correct. This is exactly what a retrieval system does — and, with a scaling factor and a softmax instead of a hard <code>max</code>, it is what attention does too.</p>',
     },
   ]));

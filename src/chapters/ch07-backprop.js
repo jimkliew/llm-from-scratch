@@ -105,6 +105,19 @@ print("checked  : dL/dw =", round((up - down) / (2 * h), 6))`;
 
 const CELL_AUTODIFF = `# A complete automatic differentiation engine. Yes, this is all of it.
 # Every deep learning framework is this idea, plus speed and GPU support.
+#
+# NEW PYTHON, three things, and then this reads normally:
+#
+#   class Value:      defines a new KIND of thing. Each one is a number that
+#                     also remembers where it came from.
+#   self              inside these functions, "self" means "this particular
+#                     Value". self.data is its number; self.grad is its slope.
+#   __add__           a special name. Python calls it when you write a + b.
+#                     So "a + b" secretly runs a.__add__(b) -- which is how we
+#                     sneak in the bookkeeping that records the addition.
+#
+# That is the whole trick: make ordinary arithmetic quietly build a graph as a
+# side effect, so we can walk that graph backwards afterwards.
 
 class Value:
     def __init__(self, data, parents=(), op=""):
@@ -418,7 +431,7 @@ export function render(host, { chapter }) {
     connection to neural networks at all. Paul Werbos applied it to multilayer networks in his
     1974 Harvard PhD thesis, and Parker and LeCun both rediscovered it
     independently around 1985 — but it was Rumelhart, Hinton and Williams in 1986
-    who made the field pay attention. So the usual story of a single sixteen-year
+    who made the field pay attention. So the usual story of a single seventeen-year
     gap is too tidy: the idea was found, applied, and lost again several times
     before it stuck.</p>
   `));

@@ -115,6 +115,20 @@ export function getPyodide() {
 }
 
 /**
+ * Hand in an already-booted runtime instead of loading one.
+ *
+ * The offline checkers boot Pyodide themselves from the npm package, so this
+ * lets them exercise the very same code paths the browser uses — including the
+ * agent's test runner — rather than a parallel implementation that could drift.
+ */
+export function adoptPyodide(py) {
+  pyodide = py;
+  loadPromise = Promise.resolve(py);
+  setStatus('ready');
+  return py;
+}
+
+/**
  * Begin loading in the background after the page settles. Safe to call more
  * than once; only the first call does anything.
  */

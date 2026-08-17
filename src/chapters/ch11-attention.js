@@ -426,7 +426,8 @@ export function render(host, { chapter }) {
     {
       year: 2014,
       title: 'Neural Machine Translation by Jointly Learning to Align and Translate',
-      authors: 'Dzmitry Bahdanau, Kyunghyun Cho & Yoshua Bengio — attention, invented',
+      authors: 'Dzmitry Bahdanau, Kyunghyun Cho & Yoshua Bengio — attention brought into NLP '
+        + '(Graves, 2013 used a closely related content-based alignment for handwriting a year earlier)',
       url: 'https://arxiv.org/abs/1409.0473',
     },
     {

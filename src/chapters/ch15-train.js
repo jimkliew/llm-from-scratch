@@ -117,7 +117,29 @@ print()
 print("Higher than random, because the weights are random rather than uniform.")
 print("That is the number we now have to push down.")`;
 
-const CELL_BACKWARD = `def d_rmsnorm(dy, cache, g):
+const CELL_BACKWARD = `# THE DENSEST CELL IN THE COURSE. Read the legend, then skim the code.
+#
+# You do not need to follow every line to continue. This is chapter 7's chain
+# rule applied mechanically to every operation in the forward pass, in reverse
+# order. It is long because the forward pass was long, not because it is deep.
+#
+# HOW TO READ IT — one convention explains almost everything:
+#
+#   d<name>   means "the gradient of the loss with respect to <name>", i.e.
+#             "if I nudge <name> up a little, how much does the loss change?"
+#             So dx is for x, dq is for the queries, dlogits is for the logits.
+#
+#   G[...]    collects the gradient for a PARAMETER (something we will update).
+#   d...      is a gradient for an INTERMEDIATE value (something we only pass
+#             further back).
+#
+# Each block reads the same way: take the gradient arriving from above, and
+# hand each input its share. That is the whole chapter-7 rule, repeated.
+#
+#   dlogits -> dx3 -> ffn -> dao -> attention (dp, ds, dq, dk, dv) -> dtok
+#   \_____________________ backwards through the block ___________________/
+
+def d_rmsnorm(dy, cache, g):
     xhat, r = cache
     dg = (dy * xhat).reshape(-1, xhat.shape[-1]).sum(0)
     dxhat = dy * g
@@ -164,6 +186,9 @@ def backward(c):
 
     G["pos"] = dx.sum(0)
     G["tok"] = np.zeros_like(P["tok"])
+    # np.add.at scatters rows back into the embedding table by index. Plain
+    # G["tok"][idx] += dx would be WRONG when a token appears twice: it writes
+    # once instead of accumulating. .at adds every occurrence.
     np.add.at(G["tok"], c["idx"].reshape(-1), dx.reshape(-1, D))
     return G
 
@@ -589,6 +614,17 @@ assert abs(ratio - 4/3) < 0.12, (
     f"expected roughly a 4:3 split between indices 0 and 1, got {ratio:.2f} — "
     "did you renormalise the trimmed probabilities so they sum to 1?"
 )
+
+# THE rng ARGUMENT MUST BE USED. Sampling from the global np.random passes every
+# statistical check above, but makes the function unreproducible — and an
+# unreproducible sampler is one you can never debug.
+a = [top_k_sample(probs, 3, np.random.default_rng(1234)) for _ in range(30)]
+b = [top_k_sample(probs, 3, np.random.default_rng(1234)) for _ in range(30)]
+assert a == b, (
+    "two freshly seeded generators with the same seed must produce the same draws. "
+    "Use the rng argument that was passed in (rng.random(), rng.choice(...)), not "
+    "np.random.* — the global generator ignores the seed you were given."
+)
 `,
       wrong: [
         {
@@ -610,6 +646,17 @@ assert abs(ratio - 4/3) < 0.12, (
     trimmed[keep] = probs[keep]
     trimmed = trimmed / trimmed.sum()
     return int(rng.choice(len(probs), p=trimmed))
+`,
+        },
+      ],
+      wrong: [
+        {
+          label: 'ignores the rng argument, so results are unreproducible',
+          code: `def top_k_sample(probs, k, rng):
+    idx = np.argsort(probs)[::-1][:k]
+    p = probs[idx]
+    p = p / p.sum()
+    return int(np.random.choice(idx, p=p))
 `,
         },
       ],

@@ -3,7 +3,7 @@
    Stacking neurons into layers, why that becomes a matrix multiply, and what
    architecture actually buys you: the set of shapes the model can express. */
 
-import { chapterShell, mount, figure, finalize, completionBar, underTheHood } from '../core/chapter.js';
+import { chapterShell, mount, figure, finalize, completionBar, underTheHood, papers } from '../core/chapter.js';
 import { codeCell } from '../core/codecell.js';
 import { exerciseSet } from '../core/exercise.js';
 import { MLP, DATASETS, boundaryPlot } from '../viz/network.js';
@@ -187,6 +187,7 @@ export function render(host, { chapter }) {
     </div>
 
     <div data-mount="hood"></div>
+    <div data-mount="papers"></div>
     <div data-mount="exercises"></div>
     <div data-mount="done"></div>
   `);
@@ -303,6 +304,27 @@ export function render(host, { chapter }) {
   `));
 
   /* --- exercises -------------------------------------------------------------- */
+
+  mount(article, 'papers', papers([
+    {
+      year: 2010,
+      title: 'Understanding the difficulty of training deep feedforward neural networks',
+      authors: 'Xavier Glorot & Yoshua Bengio — why initialisation scale matters at all',
+      url: 'https://proceedings.mlr.press/v9/glorot10a.html',
+    },
+    {
+      year: 2014,
+      title: 'On the Number of Linear Regions of Deep Neural Networks',
+      authors: 'Montúfar, Pascanu, Cho & Bengio — depth buys regions exponentially',
+      url: 'https://arxiv.org/abs/1402.1869',
+    },
+    {
+      year: 2015,
+      title: 'Delving Deep into Rectifiers',
+      authors: 'He, Zhang, Ren & Sun — the He initialisation this chapter uses',
+      url: 'https://arxiv.org/abs/1502.01852',
+    },
+  ]));
 
   mount(article, 'exercises', exerciseSet(SLUG, [
     {

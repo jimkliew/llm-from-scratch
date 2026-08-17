@@ -35,6 +35,21 @@ def multi_head_attention(X, W_q, W_k, W_v, W_o, n_heads, causal=True):
 
     # One big projection, then reshaped into heads. Same arithmetic as doing
     # each head separately, but it's a single matrix multiply.
+    #
+    # RESHAPE AND TRANSPOSE, concretely. Say seq=4 tokens, d_model=8, n_heads=2.
+    # After X @ W_q you have a (4, 8) grid: one row per token, 8 numbers each.
+    #
+    #   .reshape(4, 2, 4)   cuts each row of 8 into 2 chunks of 4.
+    #                       No numbers move -- it is a regrouping.
+    #                       Now: [token][head][number]
+    #
+    #   .transpose(1, 0, 2) reorders those labels to [head][token][number],
+    #                       i.e. put axis 1 first, then axis 0, then axis 2.
+    #                       Now each head has its own tidy (4, 4) grid and can
+    #                       be attended over independently.
+    #
+    # That is all "multi-head" means: slice the numbers into groups, and let
+    # each group do attention on its own.
     Q = (X @ W_q).reshape(seq, n_heads, d_k).transpose(1, 0, 2)   # (heads, seq, d_k)
     K = (X @ W_k).reshape(seq, n_heads, d_k).transpose(1, 0, 2)
     V = (X @ W_v).reshape(seq, n_heads, d_k).transpose(1, 0, 2)
@@ -327,7 +342,7 @@ export function render(host, { chapter }) {
     one to form.</p>
 
     <p><strong>Where the shape of modern models comes from.</strong> At inference
-    the keys and values for every past token are cached (chapter 18), and that
+    the keys and values for every past token are cached (the inference chapter), and that
     cache scales with the number of heads. It rapidly becomes the memory
     bottleneck for long contexts — often exceeding the size of the weights
     themselves. Two responses are now standard:</p>

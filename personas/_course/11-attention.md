@@ -55,25 +55,30 @@ def softmax(x):
     e = np.exp(x - x.max())
     return e / e.sum()
 
-# Why divide by sqrt(d_k)? Watch what happens to the variance without it.
+# Why divide by sqrt(d_k)? Because the raw dot product grows with dimension.
+# Averaging over many queries and keys, so the spread is actually measurable:
 rng = np.random.default_rng(0)
 
+print(" d_k    raw spread   sqrt(d_k)   after scaling")
 for d_k in [4, 64, 1024]:
-    q = rng.normal(0, 1, d_k)
-    k = rng.normal(0, 1, (6, d_k))
-    raw = k @ q
-    print(f"d_k={d_k:5}   raw scores spread: {raw.std():6.2f}"
-          f"   scaled: {(raw/np.sqrt(d_k)).std():5.2f}")
+    q = rng.normal(0, 1, (200, d_k))     # 200 queries
+    k = rng.normal(0, 1, (2000, d_k))    # 2000 keys
+    raw = k @ q.T
+    print(f"{d_k:5}   {raw.std():10.2f}   {np.sqrt(d_k):9.2f}   "
+          f"{(raw / np.sqrt(d_k)).std():12.2f}")
 
-# The raw dot product of two random d-dimensional vectors has variance d,
-# so its typical size grows like sqrt(d). Feed numbers that big into softmax:
+# The spread tracks sqrt(d_k) exactly, and scaling brings it back to 1.
+# Now watch why a large spread is fatal. Feed big scores into softmax:
 big = np.array([12.0, 8.0, 6.0, 4.0])
 print()
 print("softmax of large scores :", softmax(big).round(4))
 print("softmax after scaling   :", softmax(big / np.sqrt(64)).round(4))
 print()
-print("Unscaled, one token takes essentially everything and the others get")
-print("~0. A weight of ~0 means a gradient of ~0, so the model stops learning.")
+print("Unscaled, one token takes 98% and the rest get ~0. A weight of ~0")
+print("means a gradient of ~0 — those connections stop learning entirely.")
+print()
+print("Try it with 6 keys and a single query instead of 200x2000. The spread")
+print("is far too noisy to see the law: six samples cannot measure a variance.")
 ```
 
 The dot product of two random d-dimensional vectors has variance d, so its typical magnitude grows like \sqrt{d}. With d_k = 1024 the raw scores are large enough that softmax saturates: one weight goes to ~1, the rest to ~0. And a weight of zero means a gradient of zero — those connections stop learning entirely. Dividing by \sqrt{d_k} restores unit variance.
@@ -163,7 +168,7 @@ This separation is the clever part, and it is easy to skim past. W_Q and W_K tog
 These matrices are ordinary parameters. They are learned by gradient descent, exactly as in chapters 5 and 6. Nobody designs them, and the interpretable heads people find in trained models — one tracking syntax, another matching quotation marks — emerge from next-token prediction alone.
 
 <details: Under the hood: the quadratic cost, and what attention replaced>
-Why this beat recurrent networks. Before 2017, sequences were handled by RNNs, which processed tokens one at a time, carrying a hidden state forward. Two fatal problems: the path from token 1 to token 500 passes through 499 multiplications, so gradients vanish; and step t cannot begin until step t-1 is done, so training cannot be parallelised. Attention connects any two positions in a single step — a constant path length regardless of distance — and every position is computed simultaneously. That second property is what actually mattered commercially: it turned a sequential problem into a matrix multiply, which is exactly what GPUs do. The architecture didn't just work better; it could consume hardware that already existed. The cost. The score matrix is n \times n for a sequence of length n, so both compute and memory scale as O(n^2). Doubling the context quadruples the work. This single fact drives most of the engineering in long-context models: FlashAttention (never storing the full matrix, recomputing tiles in fast memory), sliding-window attention, and various linear-attention approximations all exist to attack this term. Attention is permutation-invariant. Shuffle the input tokens and the output rows shuffle identically — the computation contains no notion of order at all. "dog bites man" and "man bites dog" are, to this operation, the same set of vectors. Position has to be injected separately, which is chapter 12. Softmax has consequences. Because weights are forced to sum to 1, attention cannot decide that nothing is relevant — it must distribute its full budget somewhere. Trained models exploit this with "attention sinks": heads that dump excess weight onto the first token or a delimiter, effectively a no-op. Some architectures now add an explicit off-switch column so a head can abstain honestly. Where the parameters are. Attention itself has none — the softmax and the matrix multiplies are fixed operations. Every learned parameter lives in W_Q, W_K, W_V and the output projection. Attention is a mechanism for routing information; the model learns what to route, not how to route.
+Why this beat recurrent networks. Before 2017, sequences were handled by RNNs, which processed tokens one at a time, carrying a hidden state forward. Two fatal problems: the path from token 1 to token 500 passes through 499 multiplications, so gradients vanish; and step t cannot begin until step t-1 is done, so training cannot be parallelised. Attention connects any two positions in a single step — a constant path length regardless of distance — and every position is computed simultaneously. That second property is what actually mattered commercially: it turned a sequential problem into a matrix multiply, which is exactly what GPUs do. The architecture didn't just work better; it could consume hardware that already existed. The cost. The score matrix is n \times n for a sequence of length n, so both compute and memory scale as O(n^2). Doubling the context quadruples the work. This single fact drives most of the engineering in long-context models: FlashAttention (never storing the full matrix, recomputing tiles in fast memory), sliding-window attention, and various linear-attention approximations all exist to attack this term. Attention is permutation-equivariant. Shuffle the input tokens and the output rows shuffle identically: \text{Attn}(PX) = P\,\text{Attn}(X) for any permutation matrix P. The computation contains no notion of order at all — "dog bites man" and "man bites dog" are, to this operation, the same set of vectors. The word matters, and it is worth getting right before you read a paper. Invariance would mean \text{Attn}(PX) = \text{Attn}(X) — the output unchanged by shuffling. That is false here and it is not what we want: equivariance is precisely why the positional signal has to be attached to the tokens, since there is nowhere else for it to live. That is chapter 13. Softmax has consequences. Because weights are forced to sum to 1, attention cannot decide that nothing is relevant — it must distribute its full budget somewhere. Trained models exploit this with "attention sinks": heads that dump excess weight onto the first token or a delimiter, effectively a no-op. Some architectures now add an explicit off-switch column so a head can abstain honestly. The unit-variance claim is about the average, not any one head. "Dividing by \sqrt{d_k} restores unit variance" is a statement about the joint distribution over both q and k. Inside a real head the query is fixed and only the keys vary, and conditional on a fixed q the scores are \mathcal{N}(0, \lVert q \rVert^2). Since \lVert q \rVert^2 / d_k has standard deviation \sqrt{2/d_k}, an individual head at d_k = 4 can be 70% off unit variance — while at d_k = 64 it is within about 18%. The scaling is a good average-case correction, not a per-head guarantee, and this is part of why very small head dimensions behave less predictably. Where the parameters are. Attention itself has none — the softmax and the matrix multiplies are fixed operations. Every learned parameter lives in W_Q, W_K, W_V and the output projection. Attention is a mechanism for routing information; the model learns what to route, not how to route.
 </details>
 
 **Papers linked:**

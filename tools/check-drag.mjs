@@ -88,17 +88,50 @@ function group(name, fn) {
   const handles = [...host.querySelectorAll('circle[role="slider"]')];
   report('separator: has two draggable handles', handles.length === 2, `found ${handles.length}`);
 
+  /*
+   * Handles must be VISIBLE, not merely present.
+   *
+   * The defaults once placed both endpoints outside the viewBox, so the widget
+   * rendered perfectly and could not be used by anyone: nothing to see, nothing
+   * to hit. Every check passed, because dispatching an event straight at a
+   * detached-from-view element works fine in jsdom. So: assert containment.
+   */
+  {
+    const svgEl = host.querySelector('svg[viewBox]');
+    const [, , vbW, vbH] = (svgEl?.getAttribute('viewBox') || '0 0 0 0').split(/\s+/).map(Number);
+    for (const h of handles) {
+      // Handles are positioned by a translate() on their parent group.
+      const tr = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(
+        h.parentNode?.getAttribute?.('transform') || '',
+      );
+      const cx = tr ? Number(tr[1]) : Number(h.getAttribute('cx'));
+      const cy = tr ? Number(tr[2]) : Number(h.getAttribute('cy'));
+      const r = Number(h.getAttribute('r')) || 0;
+      const inside = cx - r >= 0 && cy - r >= 0 && cx + r <= vbW && cy + r <= vbH;
+      report(
+        `separator: handle is inside the ${vbW}×${vbH} viewBox`,
+        inside,
+        `at (${cx}, ${cy}) r=${r}` + (inside ? '' : ' — OFF-CANVAS, invisible and unclickable'),
+      );
+    }
+  }
+
   if (handles.length !== 2) {
     console.log('  (skipping the rest: the handles are missing, so nothing can be dragged)');
   } else {
   const h = handles[0];
+  // The knob is positioned by a transform on its parent group, so that — not
+  // cx/cy — is what moves during a drag.
+  const target = h.parentNode;
+  const where = () => target.getAttribute('transform') || `${h.getAttribute('cx')},${h.getAttribute('cy')}`;
+
   const positions = [];
-  pointer('pointerdown', h, 100, 100);
+  pointer('pointerdown', target, 100, 100);
   for (const [x, y] of [[120, 110], [150, 130], [190, 160], [60, 40]]) {
-    pointer('pointermove', h, x, y);
-    positions.push(`${h.getAttribute('cx')},${h.getAttribute('cy')}`);
+    pointer('pointermove', target, x, y);
+    positions.push(where());
   }
-  pointer('pointerup', h, 60, 40);
+  pointer('pointerup', target, 60, 40);
 
   const distinct = new Set(positions).size;
   report(

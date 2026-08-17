@@ -70,14 +70,29 @@ function paint(container, kind, payload, state) {
       // animate as the model trains.
       if (payload.reset) state.lines.clear();
       const label = payload.label || 'series';
-      const incoming = normaliseSeries(payload.series);
 
-      if (incoming.length === 1 && typeof payload.series === 'number') {
+      /*
+       * Three call shapes are supported, and they have to be told apart here
+       * because Python hands all three over the same bridge:
+       *
+       *   viz.line(0.42, label="loss")                  a point, APPENDED
+       *   viz.line([0.9, 0.6, 0.4], label="loss")       one series, replaced
+       *   viz.line([{"label": ..., "values": [...]}])   many series, replaced
+       *
+       * The third form used to fall through to the second, which stored plain
+       * objects where numbers were expected: the chart came out empty with a
+       * legend reading "series · [object Object]".
+       */
+      if (typeof payload.series === 'number') {
         const prev = state.lines.get(label) || [];
         prev.push(payload.series);
         state.lines.set(label, prev);
+      } else if (isMultiSeries(payload.series)) {
+        payload.series.forEach((s, i) => {
+          state.lines.set(s.label ?? s.name ?? `series ${i + 1}`, numbersOf(s.values ?? s.data ?? s.y));
+        });
       } else {
-        state.lines.set(label, incoming);
+        state.lines.set(label, numbersOf(payload.series));
       }
 
       lineChart(container, {
@@ -127,10 +142,38 @@ function paint(container, kind, payload, state) {
   }
 }
 
-function normaliseSeries(s) {
-  if (typeof s === 'number') return [s];
-  if (Array.isArray(s)) return s;
-  return [];
+/** Is this the `[{label, values}, ...]` multi-series form? */
+function isMultiSeries(s) {
+  return Array.isArray(s) && s.length > 0 && s.every(
+    (e) => e && typeof e === 'object' && !Array.isArray(e)
+      && (Array.isArray(e.values) || Array.isArray(e.data) || Array.isArray(e.y)),
+  );
+}
+
+/**
+ * Coerce to finite numbers, loudly.
+ *
+ * Silently dropping bad values is how an empty chart gets shipped: the plot
+ * renders, the axes render, and nothing tells you the data never arrived. If a
+ * caller hands over something unplottable, that is a bug worth surfacing.
+ */
+function numbersOf(s) {
+  if (typeof s === 'number') return Number.isFinite(s) ? [s] : [];
+  if (!Array.isArray(s)) return [];
+  const out = [];
+  let dropped = 0;
+  for (const v of s) {
+    const n = typeof v === 'number' ? v : Number(v);
+    if (Number.isFinite(n)) out.push(n);
+    else dropped++;
+  }
+  if (dropped) {
+    console.warn(
+      `viz.line: dropped ${dropped} of ${s.length} values that were not finite numbers. ` +
+      'To plot several curves pass viz.line([{"label": ..., "values": [...]}, ...]).',
+    );
+  }
+  return out;
 }
 
 function renderTable(container, { rows = [], header = null, title = null }) {

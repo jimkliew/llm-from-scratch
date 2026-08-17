@@ -16,30 +16,9 @@ The fix takes one idea: use the outputs of some neurons as the inputs to others.
 
 Put several neurons side by side, all looking at the same inputs. Each has its own row of weights. Stack those rows and you have a matrix — and computing the whole layer becomes a single matrix multiply.
 
-**[RUNNABLE CODE CELL: one layer = one matrix multiply]**
-```python
-import numpy as np
+> **Notation: @ just grew a second meaning:** In chapter 2, q @ k meant "multiply matching positions and add them up" — two lists in, one number out. Above, W @ x has a matrix on the left, and that is a different operation with the same symbol. It is the honest generalisation, though. Matrix times vector is just one dot product per row: W @ x is the same as [ W[0] @ x, W[1] @ x, W[2] @ x ] Each row of W is one neuron's weights, and each row gets dotted with the input separately. Chapter 2's rule still applies — it is applied three times instead of once. Later, in chapter 11, you will see A @ B with matrices on both sides. Same idea again: every row of A dotted with every column of B.
 
-# One neuron was: x @ w + b, with w a vector.
-# A LAYER of neurons is the same thing with w a matrix — one row per neuron.
-
-x = np.array([1.0, 0.5])          # 2 inputs
-
-W = np.array([[ 1.0,  1.0],       # neuron 0 cares about both inputs, positively
-              [ 1.0,  1.0],       # neuron 1, same
-              [-2.0,  0.5]])      # neuron 2 dislikes input 0
-b = np.array([0.0, -1.0, 0.3])
-
-z = W @ x + b                      # all three neurons at once
-h = np.maximum(0, z)               # ReLU, applied element-wise
-
-print("shapes :", W.shape, "@", x.shape, "->", z.shape)
-print("z      :", z)
-print("hidden :", h)
-
-# Add a fourth row to W (and a fourth number to b) and run again.
-# Every row you add is one more neuron in this layer.
-```
+> **Notation: .T means "flip it":** K.T is the transpose of K: the same numbers with rows and columns swapped, so a 5×3 grid becomes 3×5. K = [[1, 2, 3], K.T = [[1, 4], [4, 5, 6]] [2, 5], [3, 6]] It exists almost entirely to make shapes line up. A @ B requires A's width to equal B's height, and when you want to dot every row of one matrix with every row of another, transposing the second is how you say so. That is exactly what Q @ K.T does in chapter 11's attention formula — and now you can read that line.
 
 This is why GPUs matter. Not because neural networks are conceptually hard, but because this exact operation — multiply a big matrix by a vector — is what graphics hardware was already built to do, thousands of times in parallel.
 

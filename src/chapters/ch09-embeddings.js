@@ -149,6 +149,21 @@ export function render(host, { chapter }) {
     <p>Then squash those long, sparse rows down to a handful of dimensions with
     PCA, keeping the directions along which words differ most.</p>
 
+    <div class="note">
+      <span class="note-title">What PCA is doing, in one paragraph</span>
+      <p>Each row is currently one number per vocabulary word — hundreds of
+      dimensions, nearly all of them nearly zero. Most of those directions are
+      useless: if every word in the corpus has about the same score for some
+      dimension, that dimension tells you nothing about how words
+      <em>differ</em>.</p>
+      <p>PCA finds the few directions along which the words actually spread out
+      the most, and throws the rest away. It is the same trade a shadow makes:
+      you lose depth, but if you pick the angle well the shape is still
+      recognisable. Here we keep the handful of directions that preserve as much
+      of the spread as possible, so that words which were far apart in the
+      original space stay far apart in the picture.</p>
+    </div>
+
     <h2>What comes out</h2>
 
     <p>Below is that exact pipeline — count, reweight, reduce — run on a small
@@ -399,8 +414,15 @@ export function render(host, { chapter }) {
     {
       year: 2013,
       title: 'Efficient Estimation of Word Representations in Vector Space (word2vec)',
-      authors: 'Tomas Mikolov, Kai Chen, Greg Corrado & Jeffrey Dean',
+      authors: 'Tomas Mikolov, Kai Chen, Greg Corrado & Jeffrey Dean — the architectures',
       url: 'https://arxiv.org/abs/1301.3781',
+    },
+    {
+      year: 2013,
+      title: 'Distributed Representations of Words and Phrases and their Compositionality',
+      authors: 'Mikolov, Sutskever, Chen, Corrado & Dean — negative sampling, and the paper '
+        + 'whose objective Levy & Goldberg later showed factorises a PMI matrix',
+      url: 'https://arxiv.org/abs/1310.4546',
     },
     {
       year: 2014,
@@ -503,7 +525,27 @@ assert result[1] == "kitten", (
     "raw dot product; that vector is long but points elsewhere. Divide by both norms."
 )
 assert top_k(vecs[3], vecs, words, k=2)[1] == "truck", "the word closest to 'car' (after itself) should be 'truck'"
+
+# k MUST BE RESPECTED. Returning everything sorted satisfies every check above.
+assert len(result) == 3, (
+    f"top_k(..., k=3) must return exactly 3 words, but returned {len(result)}. "
+    "Sorting the whole vocabulary is not the same as taking the top k."
+)
+for kk in (1, 2, 4):
+    got = list(top_k(vecs[0], vecs, words, k=kk))
+    assert len(got) == kk, f"k={kk} should return {kk} words, got {len(got)}"
 `,
+      wrong: [
+        {
+          label: 'ignores k and returns the whole vocabulary sorted',
+          code: `def top_k(target, vecs, words, k):
+    def cos(a, b):
+        return (a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))
+    order = sorted(range(len(words)), key=lambda i: -cos(vecs[i], target))
+    return [words[i] for i in order]
+`,
+        },
+      ],
       why:
         '<p>Correct — and the <code>loud</code> trap is the point. Its raw dot product with ' +
         '<code>cat</code> is the largest of any word, purely because it is long. Cosine ' +

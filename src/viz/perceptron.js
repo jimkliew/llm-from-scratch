@@ -77,12 +77,25 @@ export function separatorPlot(container, opts = {}) {
 
   const state = {
     gate,
-    // Endpoints in data coordinates (the unit square lives in 0..1).
-    a: { x: -0.35, y: 0.55 },
-    b: { x: 1.35, y: 0.55 },
+    /*
+     * Endpoints in data coordinates (the unit square lives in 0..1).
+     *
+     * These MUST stay inside the drawn area. They used to sit at x = -0.35 and
+     * x = 1.35, which with PAD = 52 maps to screen x of -24 and 344 in a 320-wide
+     * viewBox — i.e. both grab handles rendered off-canvas, invisible and
+     * impossible to hit. The line still drew (it is extended past the box on
+     * purpose), so the widget looked fine and simply could not be used.
+     */
+    a: { x: 0.14, y: 0.62 },
+    b: { x: 0.86, y: 0.62 },
     flipped: false,
     attempts: 0,
   };
+
+  // How far an endpoint may stray. Kept well inside the viewBox so the handle,
+  // its ring and its hit area all remain fully visible at the extremes.
+  const LIMIT = { lo: -0.06, hi: 1.06 };
+  const clamp = (v) => Math.max(LIMIT.lo, Math.min(LIMIT.hi, v));
 
   const root = svg('svg', {
     viewBox: `0 0 ${size} ${size}`, width: size, height: size,
@@ -133,17 +146,43 @@ export function separatorPlot(container, opts = {}) {
     return correct;
   }
 
-  // Created once. Recreating these inside draw() is what broke dragging.
+  /*
+   * Created once. Recreating these inside draw() is what broke dragging.
+   *
+   * Each handle is a group of four things, and all four earn their place:
+   *   hit    a large transparent circle, so a fingertip on a phone can find it
+   *   ring   a soft halo, so the grab point reads as raised off the plot
+   *   dot    the visible knob itself — this is the focusable slider
+   *   grip   three white bars, the universal "this thing moves" marking
+   */
   const handles = {};
   for (const key of ['a', 'b']) {
-    const h = svg('circle', {
-      r: 9, 'stroke-width': 2, cursor: 'grab', tabindex: '0', role: 'slider',
+    const g = svg('g', { cursor: 'grab' });
+    const hit = svg('circle', { r: 22, fill: 'transparent' });
+    const ring = svg('circle', { r: 15, fill: 'none', 'stroke-width': 2, opacity: 0.35 });
+    const dot = svg('circle', {
+      r: 10, 'stroke-width': 2.5, cursor: 'grab', tabindex: '0', role: 'slider',
       'aria-label': `Line endpoint ${key.toUpperCase()}`,
+      'aria-valuemin': LIMIT.lo, 'aria-valuemax': LIMIT.hi,
     });
-    bindHandle(h, key);
-    gHandles.append(h);
-    handles[key] = h;
+    const grip = svg('g', { 'pointer-events': 'none' });
+    for (const dy of [-3.2, 0, 3.2]) {
+      grip.append(svg('line', {
+        x1: -3.8, y1: dy, x2: 3.8, y2: dy,
+        stroke: '#fff', 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: 0.9,
+      }));
+    }
+    g.append(hit, ring, dot, grip);
+    // Bind to the group so the halo and hit area drag too, and to the dot so
+    // keyboard focus lands somewhere that actually handles arrow keys.
+    bindHandle(g, key, dot);
+    gHandles.append(g);
+    handles[key] = { g, hit, ring, dot, grip };
   }
+
+  // A one-time nudge. Removed for good the moment the learner moves anything.
+  const hintLabel = svg('g', { 'pointer-events': 'none' });
+  root.append(hintLabel);
 
   function draw() {
     gContent.replaceChildren();
@@ -247,11 +286,30 @@ export function separatorPlot(container, opts = {}) {
     for (const key of ['a', 'b']) {
       const p = state[key];
       const h = handles[key];
-      h.setAttribute('cx', px(p.x));
-      h.setAttribute('cy', py(p.y));
-      h.setAttribute('fill', accent);
-      h.setAttribute('stroke', surface);
-      h.setAttribute('aria-valuetext', `at ${fmt(p.x, 2)}, ${fmt(p.y, 2)}`);
+      // Translate the whole group, so the hit area, halo, knob and grip marks
+      // stay locked together and each keeps its own local geometry.
+      h.g.setAttribute('transform', `translate(${px(p.x).toFixed(2)}, ${py(p.y).toFixed(2)})`);
+      h.ring.setAttribute('stroke', accent);
+      h.dot.setAttribute('fill', accent);
+      h.dot.setAttribute('stroke', surface);
+      h.dot.setAttribute('aria-valuenow', fmt(p.x, 2));
+      h.dot.setAttribute('aria-valuetext', `at ${fmt(p.x, 2)}, ${fmt(p.y, 2)}`);
+    }
+
+    // "drag me" — shown until the learner moves something, then gone for good.
+    hintLabel.replaceChildren();
+    if (state.attempts === 0) {
+      const hx = px(state.a.x);
+      const hy = py(state.a.y);
+      hintLabel.append(svg('path', {
+        d: `M ${hx - 4} ${hy - 30} q -10 -10 -22 -6`,
+        fill: 'none', stroke: accent, 'stroke-width': 1.6, 'stroke-linecap': 'round',
+        'marker-end': '', opacity: 0.75,
+      }));
+      hintLabel.append(svg('text', {
+        x: hx - 28, y: hy - 40, 'text-anchor': 'middle', 'font-size': 11,
+        'font-weight': 600, fill: accent,
+      }, 'drag me'));
     }
 
     const correct = score();
@@ -271,7 +329,7 @@ export function separatorPlot(container, opts = {}) {
     onChange?.({ correct, gate: state.gate });
   }
 
-  function bindHandle(handle, key) {
+  function bindHandle(handle, key, focusTarget = handle) {
     let dragging = false;
     const move = (evt) => {
       if (!dragging) return;
@@ -279,21 +337,27 @@ export function separatorPlot(container, opts = {}) {
       pt.x = evt.clientX;
       pt.y = evt.clientY;
       const local = pt.matrixTransform(root.getScreenCTM().inverse());
-      state[key] = { x: ux(local.x), y: uy(local.y) };
+      // Clamped, so an endpoint can never be dragged off the canvas and lost.
+      state[key] = { x: clamp(ux(local.x)), y: clamp(uy(local.y)) };
       state.attempts++;
       draw();
     };
     handle.addEventListener('pointerdown', (e) => {
       dragging = true;
       handle.setPointerCapture(e.pointerId);
+      handle.setAttribute('cursor', 'grabbing');
       e.preventDefault();
     });
     handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', (e) => {
+    const end = (e) => {
+      if (!dragging) return;
       dragging = false;
-      handle.releasePointerCapture(e.pointerId);
-    });
-    handle.addEventListener('keydown', (e) => {
+      handle.setAttribute('cursor', 'grab');
+      try { handle.releasePointerCapture(e.pointerId); } catch { /* already gone */ }
+    };
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+    focusTarget.addEventListener('keydown', (e) => {
       const step = e.shiftKey ? 0.2 : 0.05;
       const d = {
         ArrowLeft: [-step, 0], ArrowRight: [step, 0],
@@ -301,7 +365,10 @@ export function separatorPlot(container, opts = {}) {
       }[e.key];
       if (!d) return;
       e.preventDefault();
-      state[key] = { x: state[key].x + d[0], y: state[key].y + d[1] };
+      state[key] = {
+        x: clamp(state[key].x + d[0]),
+        y: clamp(state[key].y + d[1]),
+      };
       state.attempts++;
       draw();
     });
@@ -316,8 +383,8 @@ export function separatorPlot(container, opts = {}) {
     setGate(g) { state.gate = g; state.attempts = 0; draw(); },
     flip() { state.flipped = !state.flipped; draw(); },
     reset() {
-      state.a = { x: -0.35, y: 0.55 };
-      state.b = { x: 1.35, y: 0.55 };
+      state.a = { x: 0.14, y: 0.62 };
+      state.b = { x: 0.86, y: 0.62 };
       state.flipped = false;
       state.attempts = 0;
       draw();

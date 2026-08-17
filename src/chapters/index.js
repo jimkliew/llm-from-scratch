@@ -175,7 +175,8 @@ export const CHAPTERS = [
     title: 'Scaling and pretraining',
     nav: 'Scaling',
     blurb: 'What actually happens when you make it bigger.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch17-scaling.js'),
   },
   {
     slug: 'alignment',
@@ -183,7 +184,8 @@ export const CHAPTERS = [
     title: 'Instruction tuning and RLHF',
     nav: 'Alignment',
     blurb: 'Why a base model is not yet an assistant.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch18-alignment.js'),
   },
   {
     slug: 'inference',
@@ -191,7 +193,8 @@ export const CHAPTERS = [
     title: 'Inference in the real world',
     nav: 'Inference',
     blurb: 'KV cache, context windows, latency, and what it costs.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch19-inference.js'),
   },
 
   /* --- V. The harness ---------------------------------------------------- */
@@ -201,7 +204,8 @@ export const CHAPTERS = [
     title: 'The message protocol',
     nav: 'Protocol',
     blurb: 'System, user, assistant, tool_use, tool_result — every frame.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch20-protocol.js'),
   },
   {
     slug: 'agent-loop',
@@ -209,7 +213,8 @@ export const CHAPTERS = [
     title: 'Tools and the agent loop',
     nav: 'Agent loop',
     blurb: 'Watch an agent read, search, and edit a real repository.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch21-agent-loop.js'),
   },
 
   /* --- Reference --------------------------------------------------------- */
@@ -219,7 +224,8 @@ export const CHAPTERS = [
     title: 'Papers and further reading',
     nav: 'Papers',
     blurb: 'Every source cited in the course, in one list.',
-    ready: false,
+    ready: true,
+    load: () => import('./ch22-papers.js'),
   },
 ];
 

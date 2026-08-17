@@ -3,7 +3,7 @@
    One weighted sum and one squash. The entire unit. Everything else in deep
    learning is arrangements of this. */
 
-import { chapterShell, mount, figure, finalize, completionBar, underTheHood } from '../core/chapter.js';
+import { chapterShell, mount, figure, finalize, completionBar, underTheHood, papers } from '../core/chapter.js';
 import { codeCell } from '../core/codecell.js';
 import { exerciseSet } from '../core/exercise.js';
 import { neuronDiagram, ACTIVATIONS } from '../viz/neuron.js';
@@ -20,6 +20,8 @@ def neuron(x, w, b, activation):
     z = x @ w + b            # weighted sum (chapter 2's dot product!) plus bias
     return activation(z)     # squash it
 
+# 'lambda' is just a shorthand for a tiny one-line function. This line means
+# exactly the same as:  def relu(z): return np.maximum(0, z)
 relu = lambda z: np.maximum(0, z)
 
 x = np.array([1.0, 0.5, -1.0])    # the inputs
@@ -93,6 +95,18 @@ export function render(host, { chapter }) {
       stops learning.</li>
     </ul>
 
+    <div class="note">
+      <span class="note-title">A word you will now see constantly: <em>parameter</em></span>
+      <p>The weights and the bias are the numbers that <strong>learning
+      changes</strong>. Together they are called the neuron's
+      <strong>parameters</strong>.</p>
+      <p>The inputs are not parameters — they change with every example. The
+      parameters are what the network keeps, and what training adjusts. When you
+      read that a model "has 70 billion parameters", that is this count: 70
+      billion weights and biases, every one of them a number found by the
+      procedure in chapter 6.</p>
+    </div>
+
     <h2>In code</h2>
 
     <p>The diagram above and the function below are the same thing.</p>
@@ -148,6 +162,7 @@ export function render(host, { chapter }) {
     </div>
 
     <div data-mount="hood"></div>
+    <div data-mount="papers"></div>
     <div data-mount="exercises"></div>
     <div data-mount="done"></div>
   `);
@@ -258,20 +273,57 @@ export function render(host, { chapter }) {
     example in the data has gradient exactly zero, forever — no gradient means no
     update, and no update means the input stays negative. The unit is dead. Leaky
     ReLU (<span data-tex="\\max(0.01z, z)"></span>) and GELU (a smooth
-    approximation used in most transformers, including the one you'll train in
-    chapter 14) both exist to keep a trickle of gradient flowing through the
-    negative half.</p>
+    approximation used in most production transformers) both exist to keep a
+    trickle of gradient flowing through the negative half. The model you train
+    later in this course uses plain ReLU — it is simpler to differentiate by
+    hand, and at that size the difference does not show.</p>
 
     <p><strong>Universality.</strong> A network with one hidden layer and enough
     units can approximate any continuous function on a bounded domain to any
-    accuracy — the universal approximation theorem (Cybenko, 1989). It is often
-    quoted as if it settles things; it does not. It says nothing about <em>how
+    accuracy — the universal approximation theorem. Cybenko's 1989 proof covers
+    <em>sigmoidal</em> units specifically; the generalisation that also covers ReLU
+    (and any non-polynomial activation) is Leshno, Lin, Pinkus &amp; Schocken, 1993,
+    with Hornik, Stinchcombe &amp; White, 1989 for the general multilayer case. It is
+    often quoted as if it settles things; it does not. It says nothing about <em>how
     many</em> units you need, and the answer is frequently exponential in the input
     dimension, and nothing about whether gradient descent can actually find those
     weights. Depth is what makes the required width manageable in practice.</p>
   `));
 
   /* --- exercises ------------------------------------------------------------ */
+
+  mount(article, 'papers', papers([
+    {
+      year: 1989,
+      title: 'Approximation by Superpositions of a Sigmoidal Function',
+      authors: 'George Cybenko — universality, for sigmoidal units',
+      url: 'https://link.springer.com/article/10.1007/BF02551274',
+    },
+    {
+      year: 1991,
+      title: 'Untersuchungen zu dynamischen neuronalen Netzen',
+      authors: 'Sepp Hochreiter — the vanishing gradient problem, first identified',
+      url: 'https://people.idsia.ch/~juergen/SeppHochreiter1991ThesisAdvisorSchmidhuber.pdf',
+    },
+    {
+      year: 1994,
+      title: 'Learning Long-Term Dependencies with Gradient Descent is Difficult',
+      authors: 'Bengio, Simard & Frasconi — the same result, in English, with the analysis',
+      url: 'https://ieeexplore.ieee.org/document/279181',
+    },
+    {
+      year: 2011,
+      title: 'Deep Sparse Rectifier Neural Networks',
+      authors: 'Glorot, Bordes & Bengio — why ReLU works, and works better',
+      url: 'https://proceedings.mlr.press/v15/glorot11a.html',
+    },
+    {
+      year: 2016,
+      title: 'Gaussian Error Linear Units (GELUs)',
+      authors: 'Dan Hendrycks & Kevin Gimpel — the smooth ReLU used in most transformers',
+      url: 'https://arxiv.org/abs/1606.08415',
+    },
+  ]));
 
   mount(article, 'exercises', exerciseSet(SLUG, [
     {

@@ -22,22 +22,37 @@ def loss(w):
 
 def numerical_gradient(f, w, h=1e-5):
     g = np.zeros_like(w)
-    for i in range(len(w)):                 # <-- one full forward pass PER WEIGHT
+    for i in range(len(w)):            # <-- TWO full forward passes PER WEIGHT
         up, down = w.copy(), w.copy()
-        up[i] += h
+        up[i]   += h
         down[i] -= h
         g[i] = (f(up) - f(down)) / (2 * h)
     return g
 
-w = np.random.default_rng(0).normal(0, 1, 500)
+rng = np.random.default_rng(0)
+for n in [250, 500, 1000, 2000]:
+    w = rng.normal(0, 1, n)
+    t = time.time()
+    numerical_gradient(loss, w)
+    print(f"  {n:5} weights -> {(time.time()-t)*1000:7.1f} ms")
 
-t = time.time()
-g = numerical_gradient(loss, w)
-elapsed = time.time() - t
+print()
+print("Notice the cost grows faster than the weight count: each of the n passes")
+print("re-evaluates the whole model, which itself costs O(n). So the total is")
+print("O(n^2). But forget the asymptotics — the structural fact is enough:")
+print()
 
-print(f"500 weights took {elapsed*1000:.1f} ms")
-print(f"a 1-billion-weight model would take {elapsed * 2_000_000 / 3600:.0f} hours")
-print("...for ONE step of training. There are hundreds of thousands of steps.")
+# Don't extrapolate a toy benchmark to a real model; just count the passes.
+n = 1_000_000_000                 # a small model by 2026 standards
+per_pass = 0.010                  # 10 ms for one forward pass: generous
+seconds = 2 * n * per_pass
+print(f"  {n:,} parameters")
+print(f"  -> {2*n:,} forward passes for ONE gradient")
+print(f"  -> at {per_pass*1000:.0f} ms each: {seconds/60/60/24/365:.2f} years")
+print()
+print("More than seven months of compute for a SINGLE step of training.")
+print("Training needs hundreds of thousands of steps. This is not slow.")
+print("It is impossible, and it was impossible for thirty years.")
 ```
 
 Run it. Nudging each weight separately means one full forward pass per weight, and models have billions. The number that prints is why neural networks did not work for thirty years.
@@ -202,8 +217,25 @@ L.backward()
 print("dL/dw =", w.grad, "  dL/db =", b.grad, "  dL/dx =", x.grad)
 print(w)
 
-# Now try something with a ReLU in it and see the gate close:
-#   h = (x * w).relu();  out = h * Value(3.0);  out.backward()
+# --- careful: gradients accumulate ACROSS backward() calls too -------------
+# .grad is only ever added to, and the INTERMEDIATE nodes keep their old values
+# as well — so a second backward() does not merely double the answer, it
+# compounds into something with no useful meaning at all. Real frameworks make
+# you call zero_grad() between steps; forgetting it is the most common
+# beginner bug in PyTorch, and this is why.
+print()
+print("w.grad before a second backward():", w.grad)
+L.backward()
+print("w.grad after  a second backward():", w.grad, " <- not 2x: garbage")
+
+# So build FRESH values to see the ReLU gate close:
+x2, w2 = Value(2.0), Value(-1.0)
+h = (x2 * w2).relu()          # x2*w2 = -2, so relu outputs 0
+out = h * Value(3.0)
+out.backward()
+print()
+print("x2.grad =", x2.grad, " <- exactly 0: the ReLU gate is shut,")
+print("                        so no gradient flows through it at all.")
 ```
 
 > **Why gradients get accumulated with +=:** Look closely at _backward: every gradient is added, never assigned. If a value is used twice — which happens constantly in real networks, and in every residual connection in a transformer — its influence arrives along several paths, and those contributions must sum. Using = instead of += silently keeps only the last path and produces wrong gradients that still look plausible. It is one of the classic bugs.
@@ -215,7 +247,7 @@ Gradients multiply along the path back. Multiply a hundred numbers slightly belo
 Three fixes appear later in this course, and now you can see why each one works: ReLU (chapter 3) has a local slope of exactly 1 wherever it is on; careful initialisation (chapter 4) keeps the per-layer factors near 1; and residual connections (chapter 13) add a path where the local slope is exactly 1, giving gradient a route back that nothing can shrink.
 
 <details: Under the hood: reverse mode, and why it is the right choice>
-Two directions to differentiate. For a function f:\mathbb{R}^n \to \mathbb{R}^m, automatic differentiation can sweep either way. Forward mode costs one sweep per input and yields one column of the Jacobian; reverse mode costs one sweep per output and yields one row. Training a neural network is the extreme case: n is billions of parameters and m = 1, because the loss is a single scalar. Forward mode would need billions of sweeps; reverse mode needs exactly one. Backprop is simply reverse-mode AD applied to that shape of problem — and if you ever needed the derivative of many outputs with respect to one input, forward mode would be the better choice. The memory cost. Reverse mode has to keep every intermediate activation from the forward pass, because the local slopes depend on them (\partial(ab)/\partial a = b needs b). Activation memory, not parameter memory, is usually what makes a large model refuse to fit on a GPU. Gradient checkpointing trades this back: store only some activations and recompute the rest during the backward pass, typically cutting memory by roughly \sqrt{L} for about a 30% time penalty. Where softmax and cross-entropy meet. Both are individually awkward to differentiate — softmax has a full Jacobian, cross-entropy has a logarithm. Composed, almost everything cancels and the gradient of the loss with respect to the logits collapses to: \frac{\partial L}{\partial z_i} = p_i - y_i Predicted probability minus the true label. That is why frameworks fuse them into one operation: it is both faster and far more numerically stable than computing them separately. You will meet this exact expression again in chapter 14. A history worth knowing. Reverse-mode AD was published by Seppo Linnainmaa in 1970, as a master's thesis about rounding error — with no connection to neural networks at all. Rumelhart, Hinton and Williams popularised it for networks in 1986. The gap between "the technique exists" and "anyone realised what it was for" was sixteen years.
+Two directions to differentiate. For a function f:\mathbb{R}^n \to \mathbb{R}^m, automatic differentiation can sweep either way. Forward mode costs one sweep per input and yields one column of the Jacobian; reverse mode costs one sweep per output and yields one row. Training a neural network is the extreme case: n is billions of parameters and m = 1, because the loss is a single scalar. Forward mode would need billions of sweeps; reverse mode needs exactly one. Backprop is simply reverse-mode AD applied to that shape of problem — and if you ever needed the derivative of many outputs with respect to one input, forward mode would be the better choice. The memory cost. Reverse mode has to keep every intermediate activation from the forward pass, because the local slopes depend on them (\partial(ab)/\partial a = b needs b). Activation memory, not parameter memory, is usually what makes a large model refuse to fit on a GPU. Gradient checkpointing trades this back: store only some activations and recompute the rest during the backward pass, typically cutting memory by roughly \sqrt{L} for about a 30% time penalty. Where softmax and cross-entropy meet. Both are individually awkward to differentiate — softmax has a full Jacobian, cross-entropy has a logarithm. Composed, almost everything cancels and the gradient of the loss with respect to the logits collapses to: \frac{\partial L}{\partial z_i} = p_i - y_i Predicted probability minus the true label. That is why frameworks fuse them into one operation: it is both faster and far more numerically stable than computing them separately. You will meet this exact expression again in chapter 14. A history worth knowing. Reverse-mode AD was published by Seppo Linnainmaa in 1970, as a master's thesis about rounding error — with no connection to neural networks at all. Paul Werbos applied it to multilayer networks in his 1974 Harvard PhD thesis, and Parker and LeCun both rediscovered it independently around 1985 — but it was Rumelhart, Hinton and Williams in 1986 who made the field pay attention. So the usual story of a single sixteen-year gap is too tidy: the idea was found, applied, and lost again several times before it stuck.
 </details>
 
 **Papers linked:**
