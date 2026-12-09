@@ -164,6 +164,7 @@ export class FakeFS {
   /** Substring or regex search across all files, returning path:line:text. */
   grep(pattern, { regex = false, ignoreCase = false, glob = null } = {}) {
     const re = regex
+      // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- in-browser sandbox fs; pattern comes from the learner's own session
       ? new RegExp(pattern, ignoreCase ? 'i' : '')
       : null;
     const needle = ignoreCase ? pattern.toLowerCase() : pattern;
@@ -207,6 +208,7 @@ function normalise(path) {
 
 /** Enough glob for `*.py` and `src/*`, which is all the tools offer. */
 function matchGlob(path, glob) {
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- glob is fully regex-escaped below
   const re = new RegExp(
     '^' + glob.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$',
   );
