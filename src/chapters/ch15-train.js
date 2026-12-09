@@ -550,7 +550,7 @@ export function render(host, { chapter }) {
         'is the model assigning to the correct next character? (Remember: loss = −ln p.)</p>',
       answer: '0.67',
       accept: (v) => {
-        const s = String(v).replace('%', '');
+        const s = String(v).replace(/%/g, '');
         const n = parseFloat(s);
         if (!Number.isFinite(n)) return false;
         const p = n > 1 ? n / 100 : n;
